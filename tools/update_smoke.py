@@ -1,5 +1,6 @@
 """Offline safety checks for the optional updater; no user files or network."""
 import hashlib
+from contextlib import closing
 import importlib.util
 import io
 import json
@@ -30,7 +31,7 @@ def main():
         code=root/'code_0180';app=code/'app';app.mkdir(parents=True)
         (app/'app.py').write_text('# Original server fixture',encoding='utf-8')
         data=root/'data';data.mkdir()
-        with sqlite3.connect(data/'atelier.db') as c:
+        with closing(sqlite3.connect(data/'atelier.db')) as c, c:
             c.execute('CREATE TABLE protected (text TEXT NOT NULL)')
             c.execute('INSERT INTO protected VALUES (?)',('Ceci est une donnée privée fictive',))
         (data/'notes.txt').write_text('Ne jamais perdre ce texte',encoding='utf-8')
@@ -71,7 +72,7 @@ def main():
             assert (staged/'untracked_important.txt').read_text()=='Ancien fichier préservé'
             assert json.loads((staged/'manifest.json').read_text())==manifest
             updater._backup(backup)
-            with sqlite3.connect(backup/'data'/'atelier.db') as c:
+            with closing(sqlite3.connect(backup/'data'/'atelier.db')) as c, c:
                 assert c.execute('SELECT text FROM protected').fetchone()[0]=='Ceci est une donnée privée fictive'
             assert (backup/'data'/'notes.txt').read_text()=='Ne jamais perdre ce texte'
             assert (code/'untracked_important.txt').is_file()
@@ -130,7 +131,7 @@ def main():
                 assert (code/'manifest.json').read_bytes()==original_manifest
                 assert not (code/'app'/'VERSION').exists()
                 assert (data/'notes.txt').read_text()=='Ne jamais perdre ce texte'
-                with sqlite3.connect(data/'atelier.db') as c:
+                with closing(sqlite3.connect(data/'atelier.db')) as c, c:
                     assert c.execute('SELECT text FROM protected').fetchone()[0]=='Ceci est une donnée privée fictive'
             finally:
                 updater.guard=original_guard
