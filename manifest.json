@@ -25,11 +25,11 @@
     },
     {
       "path": "app_part1.py",
-      "sha256": "74f27e9d616784f6f7481779a2a2e16b0a9bcf19c859bacb6f8faec377281132"
+      "sha256": "68369e5cab490def69bfe8848fcf5510e02d8a6ea2a83cb03d160e95d10defd6"
     },
     {
       "path": "app_part2.py",
-      "sha256": "e38e199dac57402b27c243544d90f01008b6636179d43f180a3bba584a48f14a"
+      "sha256": "fc5893ad308da8d564761b37775650be92f5d36ebfe967b159ed4faefe8a34a6"
     },
     {
       "path": "app_part3.py",
@@ -49,7 +49,7 @@
     },
     {
       "path": "event_preparations.py",
-      "sha256": "2b812c7a1f3e2bfd4f0626327c0f3b4bfbe2e0543364aa1bfdb2d53dee036624"
+      "sha256": "1e6ae660449c444e9fb9aa1fd83f6d5384a127d4dd5b715d77329c68eb09b975"
     },
     {
       "path": "health_vault.py",
@@ -85,7 +85,7 @@
     },
     {
       "path": "public/app_part1.js",
-      "sha256": "b044a20e66093418dbebb43c422cc582448c891d27531fba9e69b9617169169c"
+      "sha256": "10c32342ca03b14e93e391dc0b2f656340689ff77533daeac5f974c8727b7f90"
     },
     {
       "path": "public/app_part2.js",
@@ -93,7 +93,7 @@
     },
     {
       "path": "public/app_part3.js",
-      "sha256": "dc11414bffd72231f134d61661b46b6d059b7c09ad0420a473902658605afde6"
+      "sha256": "c9937308b1c29531ab06c07a7de7ed680202c940b7653ecc78bbcf6be645f235"
     },
     {
       "path": "public/big_refonte.css",
@@ -161,7 +161,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "1fdb6c876c67109ac067dacec0cbdf7d714e45f24ca1ebd98118cccfb81e447b"
+      "sha256": "11c3b6101c9d3e7ddfa7c81e1f59d08f12dd0a38d293a15d6b8c0deb78f0950b"
     },
     {
       "path": "public/interface_reference.css",
@@ -345,7 +345,7 @@
     },
     {
       "path": "reminder_occurrences.py",
-      "sha256": "a9cad55e09f154afde8c416d8a28a95ba579d6ca0f7e24b18205ea45b8776455"
+      "sha256": "149ff40b701b6b6f0ed07b59119e706c2282e8ec52f840dc153e6d2bf8103cd7"
     },
     {
       "path": "studio.py",
@@ -510,8 +510,20 @@
     {
       "path": "cycle_tracking.py",
       "sha256": "0dbeedaa1e135b5cb4350afe722bf882c7d6cfb94f5464de4f317c9e32df0f8a"
+    },
+    {
+      "path": "recurrence_rules.py",
+      "sha256": "80de665a8c283b9b0259555246cac6bd36e3127f6ed954651be981e2054df9f5"
+    },
+    {
+      "path": "public/life_companion.js",
+      "sha256": "06d6f904e048d82caa01cd2095725fbaac6b6315ae611149d52470a593bc1d99"
+    },
+    {
+      "path": "public/life_companion.css",
+      "sha256": "5edbc7e335c90f17973d4767dd9e047b4fdb8c5526444f4f6240b0fa114e3d50"
     }
   ],
-  "notes": "Administratif : reprise du chargement après interruption, une seule requête simultanée, données et brouillons préservés, état de connexion local et bouton Réessayer.",
-  "build_sequence": 2026120402
+  "notes": "Audit : accueil sans tâches répétées ni tâches non datées imposées, Albums retirés de la navigation avec archives conservées, parcours administratifs guidés et modifiables, calendrier et rappels annuels ou tous les N ans.",
+  "build_sequence": 2026120403
 }

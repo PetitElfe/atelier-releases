@@ -1348,6 +1348,8 @@ class Handler(BaseHTTPRequestHandler):
                                  VALUES('standalone',0,?,?,'pending',NULL,?)''',(title,remind_at,ts))
                 utility_sync.record(c,sync_lease);c.commit(); return self._json({'id':cur.lastrowid},201)
             if p == '/api/events':
+                from recurrence_rules import supported
+                if not supported(body.get('recurrence','none')):return self._json({'error':'Récurrence invalide.'},400)
                 vals = (
                     body.get('title','').strip(), body.get('event_date'), body.get('start_time') or None, body.get('end_time') or None,
                     1 if body.get('all_day') else 0, body.get('category','general'), body.get('color','auto'), body.get('location',''), body.get('notes',''),
@@ -1916,6 +1918,8 @@ class Handler(BaseHTTPRequestHandler):
                 oid=int(parts[2]); old=c.execute('SELECT * FROM objective_nodes WHERE id=?',(oid,)).fetchone()
                 if not old: return self._json({'error':'Objectif introuvable.'},404)
                 d=dict(old); d.update(body)
+                from recurrence_rules import supported
+                if not supported(d.get('recurrence','none')):return self._json({'error':'Récurrence invalide.'},400)
                 title=(d.get('title') or '').strip()
                 node_type=(d.get('node_type') or 'objective').strip()
                 parent_id=int_or_none(d.get('parent_id'))
@@ -1950,6 +1954,8 @@ class Handler(BaseHTTPRequestHandler):
                 sid=int(parts[2]); old=c.execute('SELECT * FROM objective_library_sections WHERE id=?',(sid,)).fetchone()
                 if not old: return self._json({'error':'Section introuvable.'},404)
                 d=dict(old); d.update(body)
+                from recurrence_rules import supported
+                if not supported(d.get('recurrence','none')):return self._json({'error':'Récurrence invalide.'},400)
                 title=(d.get('title') or '').strip()
                 if not title: return self._json({'error':'Le nom de la section est requis.'},400)
                 c.execute('''UPDATE objective_library_sections SET title=?,section_type=?,order_index=?,updated_at=? WHERE id=?''',
@@ -1959,6 +1965,8 @@ class Handler(BaseHTTPRequestHandler):
                 eid=int(parts[2]); old=c.execute('SELECT * FROM objective_library_entries WHERE id=?',(eid,)).fetchone()
                 if not old: return self._json({'error':'Ressource introuvable.'},404)
                 d=dict(old); d.update(body)
+                from recurrence_rules import supported
+                if not supported(d.get('recurrence','none')):return self._json({'error':'Récurrence invalide.'},400)
                 title=(d.get('title') or '').strip()
                 if not title: return self._json({'error':'Le titre est requis.'},400)
                 c.execute('''UPDATE objective_library_entries SET title=?,url=?,notes=?,done=?,order_index=?,updated_at=? WHERE id=?''',
@@ -2203,6 +2211,8 @@ class Handler(BaseHTTPRequestHandler):
                 eid=int(parts[2]); old=c.execute('SELECT * FROM events WHERE id=?',(eid,)).fetchone()
                 if not old: return self._json({'error':'not found'},404)
                 d=dict(old); d.update(body)
+                from recurrence_rules import supported
+                if not supported(d.get('recurrence','none')):return self._json({'error':'Récurrence invalide.'},400)
                 # Déplacer la date ou l'heure d'un rendez-vous déplace aussi ses
                 # rappels existants du même intervalle, sauf si le formulaire
                 # fournit explicitement une nouvelle liste de rappels.
@@ -2238,6 +2248,8 @@ class Handler(BaseHTTPRequestHandler):
                 tid=int(parts[2]); old=c.execute('SELECT * FROM tasks WHERE id=?',(tid,)).fetchone()
                 if not old: return self._json({'error':'not found'},404)
                 d=dict(old); d.update(body)
+                from recurrence_rules import supported
+                if not supported(d.get('recurrence','none')):return self._json({'error':'Récurrence invalide.'},400)
                 objective_node_id=int_or_none(d.get('objective_node_id'))
                 if objective_node_id and not c.execute('SELECT id FROM objective_nodes WHERE id=?',(objective_node_id,)).fetchone():
                     objective_node_id=None
@@ -2270,6 +2282,8 @@ class Handler(BaseHTTPRequestHandler):
                 iid=int(parts[2]); old=c.execute('SELECT * FROM shopping_items WHERE id=?',(iid,)).fetchone()
                 if not old: return self._json({'error':'not found'},404)
                 d=dict(old); d.update(body)
+                from recurrence_rules import supported
+                if not supported(d.get('recurrence','none')):return self._json({'error':'Récurrence invalide.'},400)
                 c.execute('''UPDATE shopping_items SET name=?,quantity=?,purchase_count=?,price=?,calories=?,checked=?,archived=?,updated_at=? WHERE id=?''',
                           (d['name'],d.get('quantity',''),max(1,int(d.get('purchase_count') or 1)),float_or_none(d.get('price')),float_or_none(d.get('calories')),
                            1 if d.get('checked') else 0,1 if d.get('archived') else 0,ts,iid))
@@ -2278,6 +2292,8 @@ class Handler(BaseHTTPRequestHandler):
                 iid=int(parts[2]); old=c.execute('SELECT * FROM food_items WHERE id=?',(iid,)).fetchone()
                 if not old: return self._json({'error':'not found'},404)
                 d=dict(old); d.update(body)
+                from recurrence_rules import supported
+                if not supported(d.get('recurrence','none')):return self._json({'error':'Récurrence invalide.'},400)
                 mode=(d.get('expiry_mode') or ('date' if d.get('expiry_date') else 'none')).strip()
                 if mode not in ('pending','date','none'): mode='pending'
                 expiry=(d.get('expiry_date') or None) if mode=='date' else None
@@ -2290,6 +2306,8 @@ class Handler(BaseHTTPRequestHandler):
                 iid=int(parts[2]); old=c.execute('SELECT * FROM recipes WHERE id=?',(iid,)).fetchone()
                 if not old: return self._json({'error':'not found'},404)
                 d=dict(old); d.update(body)
+                from recurrence_rules import supported
+                if not supported(d.get('recurrence','none')):return self._json({'error':'Récurrence invalide.'},400)
                 book_id=int_or_none(d.get('book_id'))
                 if not book_id or not c.execute('SELECT id FROM recipe_books WHERE id=?',(book_id,)).fetchone():
                     row=c.execute("SELECT id FROM recipe_books WHERE name='À classer'").fetchone()

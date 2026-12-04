@@ -60,7 +60,8 @@ def _valid_instance(event, instance_date):
     if recur=='monthly':
         from calendar import monthrange
         return day.day==min(base.day,monthrange(day.year,day.month)[1])
-    return False
+    from recurrence_rules import is_instance
+    return is_instance(base,day,recur)
 
 
 def replace_templates(c,event_id,items,ts):

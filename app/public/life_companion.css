@@ -1,0 +1,4 @@
+.home-tasks-pane[hidden]{display:none!important}.home-todo-columns:has(.home-tasks-pane[hidden]){grid-template-columns:1fr}.home-todo-columns:has(.home-tasks-pane[hidden]) .home-habits-pane{border-left:0;padding-left:0}
+.companion-guides{display:grid;gap:10px;max-width:650px}.companion-guides>button{text-align:left}.companion-plan{display:grid;gap:12px;max-width:720px}.companion-plan>label{display:grid;gap:5px}.companion-plan input{min-width:0;max-width:100%;font:inherit}.companion-step{display:grid;grid-template-columns:22px minmax(160px,1fr) 150px;align-items:center;gap:8px}.companion-step input[type=checkbox]{width:18px;height:18px}.companion-plan small{opacity:.8}.companion-status:empty{display:none}@media(max-width:600px){.companion-step{grid-template-columns:22px 1fr}.companion-step input[type=date]{grid-column:2}}
+
+#eventYearsField[hidden]{display:none!important}

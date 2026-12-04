@@ -774,15 +774,9 @@ def import_recipe_from_url(raw_url):
     }
 
 def _next_recurrence_date(current, recurrence, anchor_day):
-    if recurrence == 'daily':
-        return current + timedelta(days=1)
-    if recurrence == 'weekly':
-        return current + timedelta(days=7)
-    if recurrence == 'monthly':
-        year = current.year + (1 if current.month == 12 else 0)
-        month = 1 if current.month == 12 else current.month + 1
-        return date(year, month, min(anchor_day, monthrange(year, month)[1]))
-    return None
+    from recurrence_rules import next_date
+    return next_date(current,recurrence,anchor_day)
+
 
 def expand_events(rows, start_s, end_s):
     try:

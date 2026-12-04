@@ -88,7 +88,7 @@ function renderHome(){
   renderHomeMiniCalendar();
 
   const deadlineRoot=$('#homeDeadlineLines'); deadlineRoot.innerHTML='';
-  const urgentTasks=state.tasks.filter(t=>!t.completed&&t.important&&t.due_date).map(t=>({type:'task',date:t.due_date,title:t.title,item:t}));
+  const urgentTasks=state.tasks.filter(t=>!t.completed&&!t.archived&&t.important&&t.due_date&&t.due_date>today&&!(t.start_date&&t.start_date<=today)).map(t=>({type:'task',date:t.due_date,title:t.title,item:t}));
   const urgentEvents=state.events.filter(e=>e.status!=='cancelled'&&!eventInstanceClosed(e)&&e.category==='important'&&e.instance_date>=today).map(e=>({type:'event',date:e.instance_date,title:e.title,item:e}));
   const deadlines=[...urgentTasks,...urgentEvents].sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
   if(!deadlines.length){
@@ -112,7 +112,7 @@ function renderHome(){
   try{const stored=JSON.parse(localStorage.getItem(completedTodayKey)||'[]');
       checkedToday=Array.isArray(stored)?stored.map(Number):[];}catch(_){}
   const keptToday=new Set(checkedToday);
-  const todayTasks=state.tasks.filter(t=>(!t.due_date || t.due_date<=today || t.start_date&&t.start_date<=today)&&
+  const todayTasks=state.tasks.filter(t=>!t.archived&&(t.due_date&&t.due_date<=today || t.start_date&&t.start_date<=today || keptToday.has(Number(t.id)))&&
     (!t.completed || t.due_date===today || keptToday.has(Number(t.id))))
     .sort((a,b)=>Number(a.completed)-Number(b.completed))
     .slice(0,10);

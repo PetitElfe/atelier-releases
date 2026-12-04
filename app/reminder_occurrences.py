@@ -10,12 +10,9 @@ def initialise(c):
       snoozed_until TEXT,UNIQUE(template_id,instance_date))''')
 
 def _next(day,kind,anchor):
-    if kind=='daily':return day+timedelta(days=1)
-    if kind=='weekly':return day+timedelta(days=7)
-    if kind=='monthly':
-        year=day.year+(day.month==12);month=day.month%12+1
-        return date(year,month,min(anchor,monthrange(year,month)[1]))
-    return None
+    from recurrence_rules import next_date
+    return next_date(day,kind,anchor)
+
 
 def all_reminders(c,now=None):
     now=now or datetime.now();initialise(c)

@@ -112,7 +112,7 @@ function openEventModal(e=null,presetDate=null,presetTime=null,duplicate=false){
     <div id="eventTemplateHint" class="field-help full"></div>
     <div class="field full"><label for="eventUrlField">URL du rendez-vous</label><input id="eventUrlField" name="url" type="url" placeholder="https://…" value="${esc(e?.url||'')}"><a id="eventOpenUrl" class="event-open-url hidden" href="#" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir le lien du rendez-vous">↗ Ouvrir le lien dans le navigateur</a></div>
     ${editing&&Array.isArray(e?.admin_links)&&e.admin_links.length?`<div class="field full"><div class="event-admin-links"><strong>Démarches liées</strong><span>${e.admin_links.map(x=>esc(x.title)).join(" · ")}</span><button type="button" id="eventOpenAdmin" class="secondary">↗ Ouvrir dans Administratif</button></div></div>`:""}
-    <div class="field"><label>Récurrence</label><select name="recurrence"><option value="none">Aucune</option><option value="daily">Tous les jours</option><option value="weekly">Toutes les semaines</option><option value="monthly">Tous les mois</option></select></div>
+    <div class="field"><label>Récurrence</label><select name="recurrence"><option value="none">Aucune</option><option value="daily">Tous les jours</option><option value="weekly">Toutes les semaines</option><option value="monthly">Tous les mois</option><option value="yearly">Tous les ans</option><option value="years">Tous les N ans</option></select></div><div class="field" id="eventYearsField" hidden><label>Intervalle en années<input name="repeat_years" type="number" min="1" max="50" step="1" value="1"></label></div>
     <div class="field"><label>Statut</label><select name="status"><option value="planned">Prévu</option><option value="done">Effectué</option><option value="cancelled">Annulé</option></select></div>
     <div class="field full checkline"><input id="showInMonth" name="show_in_month" type="checkbox" ${e?.show_in_month===0?'':'checked'}><label for="showInMonth">Afficher aussi dans le mensuel</label></div>
     <div class="field full"><label>Notes du rendez-vous</label><textarea name="notes">${esc(e?.notes||'')}</textarea></div>
@@ -129,7 +129,7 @@ function openEventModal(e=null,presetDate=null,presetTime=null,duplicate=false){
     if(card){card.scrollIntoView({block:'center',behavior:'smooth'});card.classList.add('life-admin-highlight')}
   });
   if(editing)wireEventDocumentEditor(e);
-  const f=$('#eventForm'); f.category.value=e?.category||'general'; f.color.value=e?.color||'auto'; f.recurrence.value=e?.recurrence||'none'; f.status.value=e?.status||'planned'; wireReminderEditor(); $('#cancelEvent').onclick=closeModal;
+  const f=$('#eventForm'); f.category.value=e?.category||'general'; f.color.value=e?.color||'auto'; f.recurrence.value=e?.recurrence?.startsWith('years:')?'years':e?.recurrence||'none';f.repeat_years.value=e?.recurrence?.startsWith('years:')?e.recurrence.split(':')[1]:'1';const yearlyFields=()=>{$('#eventYearsField').hidden=f.recurrence.value!=='years';f.repeat_years.required=f.recurrence.value==='years'};f.recurrence.addEventListener('change',yearlyFields);yearlyFields(); f.status.value=e?.status||'planned'; wireReminderEditor(); $('#cancelEvent').onclick=closeModal;
   // Link remains visible in the form while editing; changing the URL updates
   // its target immediately, without requiring a save or hidden menu.
   const urlInput=f.elements.url,link=$('#eventOpenUrl');
@@ -185,6 +185,7 @@ function openEventModal(e=null,presetDate=null,presetTime=null,duplicate=false){
     if(!editing) await applyEventTemplate(f,touched);
     const fd=new FormData(f);
     const payload=Object.fromEntries(fd.entries());
+    if(payload.recurrence==='years')payload.recurrence='years:'+payload.repeat_years;delete payload.repeat_years;
     payload.show_in_month=f.show_in_month.checked;
     payload.all_day=!payload.start_time;
     try{payload.reminders=collectReminders()}catch(err){
