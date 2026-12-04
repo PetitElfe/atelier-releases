@@ -7,7 +7,7 @@ async function api(path,method='GET',body){const r=await fetch(base+path,{method
  await api('/api/admin-workspace/dossier','POST',{title:'Dossier conservé',category:'Santé',notes:'Note intacte',state:'todo',rhythm:'none',operation_id:crypto.randomUUID()});
  let offline=true,invalid=false,reads=0,live=0,maxLive=0,hold=null;
  browser=await chromium.launch();const page=await browser.newPage({viewport:{width:1366,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.route('**/api/admin-workspace',async route=>{reads++;live++;maxLive=Math.max(maxLive,live);try{if(hold)await hold;const recoveryClick=(offline||invalid)&&await route.frame().evaluate(()=>window.adminRecoveryClicked===true);if(offline&&!recoveryClick)return await route.abort('failed');if(invalid&&!recoveryClick)return await route.fulfill({json:{raw:'not a snapshot'}});return await route.continue()}finally{live--}});
+ await page.route('**/api/admin-workspace',async route=>{reads++;live++;maxLive=Math.max(maxLive,live);try{if(hold)await hold;const recoveryClick=(offline||invalid)&&await page.evaluate(()=>window.adminRecoveryClicked===true);if(offline&&!recoveryClick)return await route.abort('failed');if(invalid&&!recoveryClick)return await route.fulfill({json:{raw:'not a snapshot'}});return await route.continue()}finally{live--}});
  // Restore the test network only on the real retry click, so a background
  // retry cannot remove the button between locating it and clicking it.
  async function retryFromNotice(){
