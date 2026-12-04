@@ -33,7 +33,7 @@
     },
     {
       "path": "app_part3.py",
-      "sha256": "742e8ea9372284358847147cab30ad7426bc58939079eb42c7b448bff10a8880"
+      "sha256": "ab05faaaff35d022bd2f32f0f2e8c1c18e1c0c211e3c1612edda29e12e724704"
     },
     {
       "path": "creator_access.py",
@@ -93,7 +93,7 @@
     },
     {
       "path": "public/app_part3.js",
-      "sha256": "c9937308b1c29531ab06c07a7de7ed680202c940b7653ecc78bbcf6be645f235"
+      "sha256": "cae98f0b34cb9d16697efb91cea8840e75f7fc918d31249faab565c5c3f5fb1a"
     },
     {
       "path": "public/big_refonte.css",
@@ -361,7 +361,7 @@
     },
     {
       "path": "updater.py",
-      "sha256": "9168bf2663de4388ebbec41683e0ac5e14c682c14f74829d125fecc1b637d857"
+      "sha256": "6d90029334ab68d3d5b565c8e3682d49a4078646a8c11a7c2f6e5098b59052ca"
     },
     {
       "path": "utility_details.py",
@@ -524,6 +524,6 @@
       "sha256": "5edbc7e335c90f17973d4767dd9e047b4fdb8c5526444f4f6240b0fa114e3d50"
     }
   ],
-  "notes": "Audit : accueil sans tâches répétées ni tâches non datées imposées, Albums retirés de la navigation avec archives conservées, parcours administratifs guidés et modifiables, calendrier et rappels annuels ou tous les N ans.",
-  "build_sequence": 2026120403
+  "notes": "Correctif de vérification des mises à jour : reprise automatique bornée des coupures locales, état de l’étoile fidèle, erreurs lisibles, délais de métadonnées limités, file de connexions Windows TEST adaptée au démarrage. Lot audit précédent conservé.",
+  "build_sequence": 2026120404
 }

@@ -681,35 +681,52 @@ function renderSettings(){
 function atelierEditionChannel(){return location.port==='8877'?'Nathan':'TEST';}
 let atelierUpdateCandidate=null,atelierUpdatePolling=false;
 let atelierUpdateLastCheck=0,atelierUpdateCheckActive=false,atelierUpdateStarting=false;
+let atelierUpdateVerified=false,atelierUpdateRetryTimer=null,atelierUpdateRetryCount=0;
+const ATELIER_UPDATE_RETRY_DELAYS=[1000,3000,10000];
 const ATELIER_UPDATE_NOTICE_INTERVAL=60*1000;
 function atelierSetUpdateNotice(available){
   const dot=$('#settingsUpdateDot'),label=$('#settingsUpdateAvailable');
   const gear=$('#settingsBtn');
   if(dot)dot.classList.add('hidden');
-  const star=$('#atelierUpdateStar');if(star){star.classList.toggle('has-update',available);star.title=available?'Installer la mise à jour et redémarrer':'L’Atelier est à jour';star.setAttribute('aria-label',star.title)}
+  const star=$('#atelierUpdateStar');if(star){star.classList.toggle('has-update',available);star.title=available?'Installer la mise à jour et redémarrer':atelierUpdateVerified?'L’Atelier est à jour':'Vérifier les mises à jour';star.setAttribute('aria-label',star.title)}
   if(label)label.classList.toggle('hidden',!available);
   if(gear){
     gear.title=available?'Paramètres — mise à jour disponible':'Paramètres';
     gear.setAttribute('aria-label',gear.title);
   }
 }
+function atelierUpdateErrorMessage(error){
+  if(error?.name==='AbortError')return 'La vérification prend trop de temps.';
+  if(error instanceof TypeError)return 'Connexion à L’Atelier interrompue.';
+  return error?.message||'La vérification n’a pas abouti.';
+}
+function atelierRetryUpdateCheck(){
+  if(atelierUpdateRetryTimer||atelierUpdateRetryCount>=ATELIER_UPDATE_RETRY_DELAYS.length)return;
+  const delay=ATELIER_UPDATE_RETRY_DELAYS[atelierUpdateRetryCount++];
+  atelierUpdateRetryTimer=setTimeout(()=>{
+    atelierUpdateRetryTimer=null;
+    atelierCheckForUpdates({automatic:true,force:true});
+  },delay);
+}
 async function atelierCheckForUpdates({automatic=false,force=false}={}){
   if(atelierUpdatePolling||atelierUpdateCheckActive)return;
   if(automatic&&(document.visibilityState==='hidden'||
       !force&&Date.now()-atelierUpdateLastCheck<ATELIER_UPDATE_NOTICE_INTERVAL))return;
   atelierUpdateCheckActive=true;
+  if(atelierUpdateRetryTimer){clearTimeout(atelierUpdateRetryTimer);atelierUpdateRetryTimer=null}
   atelierUpdateLastCheck=Date.now();
   const check=$('#settingsCheckUpdates'),message=$('#settingsUpdateMessage');
   const install=$('#settingsInstallUpdate');
   if(check)check.disabled=true;
   if(!automatic&&message)message.textContent='Recherche de la dernière révision '+atelierEditionChannel()+' sur GitHub…';
   try{
-    const result=await atelierUpdateRequest('/api/update/check');
+    const result=await atelierUpdateRequest('/api/update/check',{timeout:45000});
     if(!result||typeof result.available!=='boolean'||
        !/^[0-9a-f]{40}$/.test(result.revision||'')){
       throw new Error('Réponse de mise à jour inattendue');
     }
     atelierUpdateCandidate=result.available?result.revision:null;
+    atelierUpdateVerified=true;atelierUpdateRetryCount=0;
     const build=result.installed_build?' · build '+result.installed_build:'';
     const version=$('#settingsInstalledVersion');
     if(version)version.textContent=result.installed_version+' · '+atelierEditionChannel()+build;
@@ -724,17 +741,14 @@ async function atelierCheckForUpdates({automatic=false,force=false}={}){
         : 'L’Atelier '+atelierEditionChannel()+' est à jour · build '+(result.installed_build||'inconnu')+'. Référence de livraison : '+result.revision.slice(0,8)+'.';
     }
   }catch(error){
-    // No false "update available" claim when GitHub cannot be contacted.
-    if(!automatic){
-      atelierUpdateCandidate=null;
-      atelierSetUpdateNotice(false);
-      if(install){install.hidden=true;install.disabled=true}
-    }
-    if(message&&(!automatic||!atelierUpdateCandidate)){
-      message.textContent='Vérification '+(automatic?'automatique ':'')+
-        'impossible : '+(error?.message||'réseau indisponible')+
-        '. Aucune modification effectuée.';
-    }
+    // Keep an already verified immutable delivery; a failed check proves neither
+    // that an update exists nor that this installation is current.
+    atelierUpdateVerified=false;
+    atelierSetUpdateNotice(!!atelierUpdateCandidate);
+    if(message)message.textContent=atelierUpdateErrorMessage(error)+
+      (atelierUpdateCandidate?' La mise à jour déjà détectée reste disponible.':' Aucune modification effectuée.')+
+      (atelierUpdateRetryCount<ATELIER_UPDATE_RETRY_DELAYS.length?' Nouvelle tentative automatique…':' Tu peux réessayer avec l’étoile.');
+    atelierRetryUpdateCheck();
   }finally{
     atelierUpdateCheckActive=false;
     if(check&&!atelierUpdatePolling)check.disabled=false;
@@ -742,10 +756,17 @@ async function atelierCheckForUpdates({automatic=false,force=false}={}){
 }
 
 async function atelierUpdateRequest(url,opts={}){
-  const response=await fetch(url,{cache:'no-store',...opts});
-  const result=await response.json();
-  if(!response.ok)throw new Error(result.error||'Serveur indisponible');
-  return result;
+  // Never time out or replay an installation POST: it may already be running.
+  const {timeout=(opts.method||'GET')==='GET'?15000:0,...requestOptions}=opts;
+  const controller=new AbortController(),timer=timeout?setTimeout(()=>controller.abort(),timeout):null;
+  try{
+    const response=await fetch(url,{cache:'no-store',...requestOptions,signal:controller.signal});
+    let result;
+    try{result=await response.json()}catch{throw new Error('Réponse de L’Atelier illisible. Relance la vérification.')}
+    if(!response.ok)throw new Error(response.status===502?
+      'Le serveur de mises à jour est momentanément inaccessible.':result.error||'Serveur indisponible');
+    return result;
+  }finally{clearTimeout(timer)}
 }
 async function atelierPollUpdate(){
   if(atelierUpdatePolling)return;
@@ -798,6 +819,7 @@ function atelierShowEdition(){
 atelierShowEdition();
 // Alertes discrètes : jamais de mise à jour sans confirmation explicite.
 setTimeout(()=>atelierCheckForUpdates({automatic:true,force:true}),1200);
+atelierSetUpdateNotice(false);
 setInterval(()=>atelierCheckForUpdates({automatic:true}),ATELIER_UPDATE_NOTICE_INTERVAL);
 window.addEventListener('focus',()=>atelierCheckForUpdates({automatic:true,force:true}));
 window.addEventListener('online',()=>atelierCheckForUpdates({automatic:true,force:true}));

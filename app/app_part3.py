@@ -32,9 +32,16 @@ def _kill_stale_atelier(pid_file):
         print(f"[Atelier] Impossible d'arreter l'ancienne instance : {exc}")
     return False
 
+class AtelierTestHTTPServer(ThreadingHTTPServer):
+    # Startup opens many independent UI requests. CPython <=3.14 defaults to
+    # five queued connections, which can reject a burst before handlers start.
+    request_queue_size = 64
+
+
 def make_server(pid_file):
+    server_type = AtelierTestHTTPServer if PORT == 8876 else ThreadingHTTPServer
     try:
-        return ThreadingHTTPServer((HOST, PORT), Handler), PORT
+        return server_type((HOST, PORT), Handler), PORT
     except OSError as first_error:
         print("[Atelier] Une ancienne instance semble encore utiliser le port 8765.")
         _kill_stale_atelier(pid_file)
@@ -42,7 +49,7 @@ def make_server(pid_file):
         for _ in range(30):
             time.sleep(0.1)
             try:
-                return ThreadingHTTPServer((HOST, PORT), Handler), PORT
+                return server_type((HOST, PORT), Handler), PORT
             except OSError as exc:
                 last_error=exc
         raise OSError("Une ancienne instance de L'Atelier est encore active sur le port 8765. Ferme-la puis relance L'Atelier.") from last_error

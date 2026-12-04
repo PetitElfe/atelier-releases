@@ -1,0 +1,50 @@
+const {chromium}=require('playwright'),{spawn}=require('node:child_process'),fs=require('node:fs'),{join}=require('node:path'),{tmpdir}=require('node:os'),assert=require('node:assert/strict');
+const data=fs.mkdtempSync(join(tmpdir(),'atelier-update-connection-')),base='http://127.0.0.1:19010';
+const server=spawn('python',['app/app.py'],{env:{...process.env,ATELIER_DATA_DIR:data,ATELIER_NO_BROWSER:'1',ATELIER_PORT:'19010'},stdio:'ignore'});
+(async()=>{let browser;try{
+ for(let i=0;i<150;i++){try{if((await fetch(base+'/api/runtime-version')).ok)break}catch{}await new Promise(r=>setTimeout(r,100))}
+ browser=await chromium.launch();const page=await browser.newPage({viewport:{width:1366,height:900}}),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ let mode='first-offline',reads=0,posts=0,active=0,maxActive=0;
+ const fixture={available:false,revision:'a'.repeat(40),installed_version:'0.18.0',installed_build:'fixture',latest_build:'fixture'};
+ await page.route('**/api/update/check',async route=>{reads++;active++;maxActive=Math.max(maxActive,active);try{
+  if(mode==='first-offline'&&reads===1||mode==='offline')return await route.abort('failed');
+  if(mode==='remote')return await route.fulfill({status:502,json:{error:'GitHub: network error internals'}});
+  if(mode==='html')return await route.fulfill({contentType:'text/html',body:'<p>Not JSON</p>'});
+  if(mode==='slow')await new Promise(r=>setTimeout(r,200));
+  return await route.fulfill({json:{...fixture,available:mode==='available'}});
+ }finally{active--}});
+ await page.route('**/api/update/start',route=>{posts++;return route.fulfill({status:409,json:{error:'Installation fictive arrêtée pour le test'}})});
+ await page.goto(base);await page.waitForFunction(()=>typeof atelierCheckForUpdates==='function');
+ await page.waitForFunction(()=>document.querySelector('#settingsUpdateMessage').textContent.includes('Connexion à L’Atelier interrompue'));
+ assert.equal(await page.locator('#atelierUpdateStar').getAttribute('title'),'Vérifier les mises à jour');
+ assert.ok(!(await page.locator('#settingsUpdateMessage').textContent()).includes('Failed to fetch'));
+ await page.waitForFunction(()=>document.querySelector('#settingsUpdateMessage').textContent.includes('est à jour'));
+ assert.equal(reads,2);assert.equal(posts,0,'A read retry must never install');
+ mode='slow';reads=0;maxActive=0;
+ await page.evaluate(()=>Promise.all(Array.from({length:20},()=>atelierCheckForUpdates({force:true}))));
+ assert.equal(reads,1);assert.equal(maxActive,1);
+ mode='available';await page.evaluate(()=>atelierCheckForUpdates({force:true}));
+ assert.equal(await page.locator('#atelierUpdateStar.has-update').count(),1);
+ mode='remote';await page.evaluate(()=>atelierCheckForUpdates({force:true}));
+ assert.equal(await page.locator('#atelierUpdateStar.has-update').count(),1,'Last verified delivery stays available');
+ assert.match(await page.locator('#settingsUpdateMessage').textContent(),/momentanément inaccessible/);
+ assert.equal(posts,0);
+ mode='html';await page.evaluate(()=>atelierCheckForUpdates({force:true}));
+ assert.match(await page.locator('#settingsUpdateMessage').textContent(),/Réponse de L’Atelier illisible/);
+ mode='ok';await page.evaluate(()=>atelierCheckForUpdates({force:true}));
+ mode='offline';reads=0;await page.evaluate(()=>atelierCheckForUpdates({force:true}));
+ await page.waitForFunction(()=>document.querySelector('#settingsUpdateMessage').textContent.includes('Tu peux réessayer avec l’étoile'),{},{timeout:20000});
+ assert.equal(reads,4,'Three bounded retries after initial failure');await page.waitForTimeout(1200);assert.equal(reads,4);
+ assert.equal(await page.locator('#atelierUpdateStar').getAttribute('title'),'Vérifier les mises à jour');
+ await page.evaluate(()=>showView('calendar'));assert.equal(await page.locator('#calendarView.active-view').count(),1);
+ mode='available';await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+ await page.waitForFunction(()=>document.querySelector('#atelierUpdateStar').classList.contains('has-update'));
+ // A click authorizes exactly one installation POST; an error must not replay it.
+ await page.evaluate(()=>window.atelierSafety=undefined);await page.locator('#atelierUpdateStar').click();
+ await page.waitForFunction(()=>document.querySelector('#settingsUpdateMessage').textContent.includes('Installation fictive arrêtée'));
+ await page.waitForTimeout(1500);assert.equal(posts,1);
+ mode='slow';await page.evaluate(async()=>{try{await atelierUpdateRequest('/api/update/check',{timeout:10});throw Error('Missing timeout')}catch(e){if(e.name!=='AbortError')throw e}});
+ assert.deepEqual(errors,[]);
+ console.log('PASS: startup connection failure, bounded automatic recovery, truthful star status, single-flight, preserved candidate, French remote/JSON errors, navigation, online recovery, no POST retry, read timeout');
+}finally{await browser?.close();server.kill();await new Promise(r=>setTimeout(r,500));fs.rmSync(data,{recursive:true,force:true,maxRetries:10,retryDelay:200})}})().catch(e=>{console.error(e);process.exitCode=1});

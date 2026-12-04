@@ -45,10 +45,10 @@ def _status(phase, detail='', revision=''):
                      'revision': revision}, ensure_ascii=False), encoding='utf-8')
     os.replace(temp, STATUS)
 
-def _get(url, maximum=80000000):
+def _get(url, maximum=80000000, *, timeout=60):
     req = Request(url, headers={'User-Agent':'LAtelier-TEST-Updater/0.18',
                                 'Cache-Control':'no-cache'})
-    with urlopen(req, timeout=60) as response: data=response.read(maximum+1)
+    with urlopen(req, timeout=timeout) as response: data=response.read(maximum+1)
     if len(data)>maximum: raise RuntimeError('Téléchargement trop volumineux.')
     return data
 
@@ -96,7 +96,7 @@ def _latest_revision():
     branch=_selected_branch()
     reasons=[]
     try:
-        feed=_get('https://github.com/'+REPO+'/commits/'+branch+'.atom',400000)
+        feed=_get('https://github.com/'+REPO+'/commits/'+branch+'.atom',400000,timeout=8)
         root=ET.fromstring(feed)
         entry=root.find('{http://www.w3.org/2005/Atom}entry/{http://www.w3.org/2005/Atom}id')
         match=re.search(r'([a-f0-9]{40})$',entry.text if entry is not None else '')
@@ -105,7 +105,7 @@ def _latest_revision():
     except Exception as exc:reasons.append('flux Atom : '+str(exc))
     try:
         ref='https://api.github.com/repos/'+REPO+'/commits/'+quote(branch,safe='')
-        revision=json.loads(_get(ref,200000)).get('sha','')
+        revision=json.loads(_get(ref,200000,timeout=8)).get('sha','')
         if re.fullmatch(r'[a-f0-9]{40}',revision):return revision
         reasons.append('réponse API invalide')
     except Exception as exc:reasons.append('API GitHub : '+str(exc))
@@ -113,7 +113,7 @@ def _latest_revision():
         try:
             out=subprocess.check_output(['git','ls-remote','https://github.com/'+REPO+'.git',
                                          'refs/heads/'+branch],
-                                         timeout=20,text=True,stderr=subprocess.DEVNULL).strip()
+                                         timeout=10,text=True,stderr=subprocess.DEVNULL).strip()
             revision=out.split()[0] if out else ''
             if re.fullmatch(r'[a-f0-9]{40}',revision):return revision
         except Exception as exc:reasons.append('Git : '+str(exc))
@@ -130,7 +130,7 @@ def _prevent_downgrade(installed,target):
 def check():
     guard()
     revision=_latest_revision()
-    remote_bytes=_get('https://raw.githubusercontent.com/'+REPO+'/'+revision+'/manifest.json',200000)
+    remote_bytes=_get('https://raw.githubusercontent.com/'+REPO+'/'+revision+'/manifest.json',200000,timeout=8)
     remote=_manifest(remote_bytes)
     local_manifest=(CODE/'manifest.json').read_bytes()
     installed=_manifest(local_manifest)
