@@ -12,7 +12,7 @@ async function api(path,method='GET',body){const r=await fetch(base+path,{method
  assert.equal(await page.locator('#adminView').evaluate(x=>x.classList.contains('active-view')),false);
  assert.equal(await page.locator('#toastArea .error-toast').filter({hasText:'Administratif'}).count(),0,'No administrative toasts on home');
  await page.evaluate(()=>showView('admin'));await page.getByText('Les démarches ne sont pas encore chargées.',{exact:false}).waitFor();assert.equal(await page.locator('#adminConnectionNotice').count(),1);
- offline=false;await page.getByRole('button',{name:'Recharger les démarches',exact:true}).click();await page.waitForFunction(()=>AtelierAdmin.ready&&document.getElementById('adminConnectionNotice').hidden);await page.getByText('Dossier conservé',{exact:true}).waitFor();
+ offline=false;await page.getByRole('button',{name:'Recharger les démarches',exact:true}).click();await page.waitForFunction(()=>AtelierAdmin.ready&&document.getElementById('adminConnectionNotice').hidden);await page.locator('#adminList').getByText('Dossier conservé',{exact:true}).waitFor();
  // A burst is coalesced, with one trailing fresh read and no parallel requests.
  await page.evaluate(()=>AtelierAdmin.enhance());await page.waitForTimeout(100);reads=0;maxLive=0;let release;hold=new Promise(r=>release=r);
  const burst=page.evaluate(()=>Promise.all(Array.from({length:20},()=>AtelierAdmin.enhance())));await page.waitForTimeout(150);assert.equal(reads,1);release();hold=null;await burst;await page.waitForTimeout(200);assert.ok(reads<=2);assert.equal(maxLive,1);
