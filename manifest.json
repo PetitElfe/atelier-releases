@@ -445,11 +445,11 @@
     },
     {
       "path": "public/admin_workspace.js",
-      "sha256": "a80a904f327607ae8b8530dc67238a657de4d712a1639b7b41be0594fcd8a839"
+      "sha256": "db79b056a6217272b35309fe4517556c82c2529812150782f7dd91e8f55e8d19"
     },
     {
       "path": "public/admin_workspace.css",
-      "sha256": "7b852a5820caf88102b69bee79ffa72e1ef10fd8418b6b03c4d46fcc17dd219c"
+      "sha256": "ce8c831555e76acd074de2e88c0bf577701547a3a4ca4652ddd0ccc0b2564bb6"
     },
     {
       "path": "admin_planning.py",
@@ -485,7 +485,7 @@
     },
     {
       "path": "public/workspace_coherence.js",
-      "sha256": "782571962417abdada7dd864a45f87087b3548f5ea1884d112ac3a6864d5ede8"
+      "sha256": "809764d766a5b639c1def97adbbb22e4df1421e4af1378d93cea1b15c0c98972"
     },
     {
       "path": "public/workspace_coherence.css",
@@ -512,6 +512,6 @@
       "sha256": "0dbeedaa1e135b5cb4350afe722bf882c7d6cfb94f5464de4f317c9e32df0f8a"
     }
   ],
-  "notes": "Cycle : début confirmé et fin manuelle près de Goblin grognon ; jours modifiables par une case dans le menu du calendrier. Historique et prévisions préservés.",
-  "build_sequence": 2026112401
+  "notes": "Administratif : priorités par échéance, prochaine action visible et modifiable, relances datées avec rappel et liens conservés.",
+  "build_sequence": 2026120401
 }
