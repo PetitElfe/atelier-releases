@@ -79,7 +79,7 @@ function casePlan(item){
  const dates=[item.due_date,...actions.map(x=>x.due_date)].filter(Boolean).sort();
  const primary=A.data.actions.find(x=>x.id===A.data.plans[String(item.id)]);
  const done=(primary?.state||(item.status==='waiting'?'doing':item.status))==='done';
- return {next:actions.find(x=>x.id!==primary?.id)||actions[0],date:dates[0]||'',done,doing:actions.some(x=>x.state==='doing')||item.status==='waiting'};
+ return {next:actions.find(x=>x.id!==primary?.id),date:dates[0]||'',done,doing:actions.some(x=>x.state==='doing')||item.status==='waiting'};
 }
 function compareCases(a,b){const x=casePlan(a),y=casePlan(b);return Number(x.done)-Number(y.done)||String(x.date||'9999-12-31').localeCompare(String(y.date||'9999-12-31'))||Number(y.doing)-Number(x.doing)||a.id-b.id}
 A.compareCases=compareCases;A.casePlan=casePlan;
