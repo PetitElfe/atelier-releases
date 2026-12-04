@@ -1,6 +1,6 @@
 /* Compact administrative workspace; dates and folders use the same canonical tasks. */
 (()=>{'use strict';
-const A=window.AtelierAdmin={ready:false,data:{actions:[],files:[],classers:[],plans:{}}},names={todo:'À faire',doing:'En cours',done:'Fait'};let generation=0,classeur='',legacyRender=null;const openCases=new Set();
+const A=window.AtelierAdmin={ready:false,data:{actions:[],files:[],classers:[],plans:{}}},names={todo:'À faire',doing:'En cours',done:'Fait'};let classeur='',legacyRender=null;const openCases=new Set();
 const N=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 const B=(text,label,fn)=>{const b=N('button','',text);b.type='button';b.title=label;b.setAttribute('aria-label',label);b.onclick=fn;return b};
 const vectors={todo:'<circle cx="12" cy="12" r="8"/>',doing:'<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16Z" fill="currentColor" stroke="none" opacity=".55"/>',done:'<circle cx="12" cy="12" r="8"/><path d="m8 12 2.5 2.5 5-5"/>',plus:'<path d="M12 5v14M5 12h14"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',models:'<path d="M6 3h10l3 3v15H6zM9 8h6M9 12h7M9 16h7"/>',link:'<path d="m10 14 4-4M8 16l-1 1a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m2 2 1-1a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0"/>',folder:'<path d="M3 6h7l2 3h9v11H3zM3 6V4h7l2 2h8v3"/>'};
@@ -104,6 +104,34 @@ function decorate(){if(!A.ready||!window.AtelierStudio)return;const S=window.Ate
 }
 A.render=()=>{if(legacyRender){legacyRender();decorate()}};
 A.documentSettings=settings;
-A.enhance=async()=>{if(!window.AtelierStudio)return;const token=++generation;try{const data=await call('');if(token!==generation)return;A.data=data;if(data.cases){const old=new Map(lifeAdmin.map(x=>[x.id,x]));lifeAdmin=data.cases.map(x=>({...old.get(x.id),...x,attachments:old.get(x.id)?.attachments||[]}))}A.ready=true;A.render()}catch(e){if(document.querySelector('#adminView:not(.hidden)'))error(e)}};
+let loading=null,loadAgain=false,readError='',retryTimer=null,retryCount=0;
+function connectionNotice(){
+ let notice=document.getElementById('adminConnectionNotice');
+ if(!notice){notice=N('div','admin-connection-notice');notice.id='adminConnectionNotice';notice.setAttribute('role','status');document.getElementById('adminList').before(notice)}
+ notice.replaceChildren();notice.hidden=!readError;if(!readError)return;
+ const network=/failed to fetch|networkerror|load failed|connexion/i.test(readError);
+ notice.append(N('span','',network?'Connexion au serveur local interrompue. '+(A.ready?'Les dernières données chargées restent affichées.':'Les démarches ne sont pas encore chargées.'):'Impossible de charger les démarches : '+readError));
+ const retry=B('Réessayer','Recharger les démarches',()=>{retryCount=0;A.enhance()});retry.disabled=!!loading;notice.append(retry);
+}
+function scheduleReadRetry(){
+ if(retryTimer||retryCount>=3||state.view!=='admin')return;
+ retryTimer=setTimeout(()=>{retryTimer=null;if(state.view==='admin'){retryCount++;A.enhance()}},[1000,3000,10000][retryCount]);
+}
+A.enhance=()=>{
+ if(!window.AtelierStudio)return Promise.resolve(false);
+ if(loading){loadAgain=true;return loading}
+ loading=Promise.resolve().then(async()=>{
+  try{
+   const data=await call('');
+   if(!data||!Array.isArray(data.cases)||!Array.isArray(data.actions)||!Array.isArray(data.files))throw Error('Réponse administrative incomplète. Ferme puis rouvre L’Atelier si le problème persiste.');
+   A.data=data;const old=new Map(lifeAdmin.map(x=>[x.id,x]));lifeAdmin=data.cases.map(x=>({...old.get(x.id),...x,attachments:old.get(x.id)?.attachments||[]}));
+   A.ready=true;readError='';retryCount=0;clearTimeout(retryTimer);retryTimer=null;A.render();return true;
+  }catch(e){readError=e.message||String(e);return false}
+  finally{loading=null;connectionNotice();if(readError)scheduleReadRetry();if(loadAgain){loadAgain=false;if(!readError)A.enhance()}}
+ });connectionNotice();return loading;
+};
+const previousShowView=showView;showView=function(view,...args){const result=previousShowView(view,...args);if(view==='admin'){retryCount=0;A.enhance()}return result};
+window.addEventListener('online',()=>{if(readError){retryCount=0;A.enhance()}});
+window.addEventListener('focus',()=>{if(readError&&state.view==='admin'){retryCount=0;A.enhance()}});
 window.addEventListener('studio-updated',()=>A.enhance());document.addEventListener('DOMContentLoaded',()=>{legacyRender=renderLifeAdmin;renderLifeAdmin=()=>{legacyRender();decorate()};document.querySelector('#adminView>.panel-head')?.remove();document.querySelector('#adminCreateForm')?.classList.add('hidden');document.querySelector('#adminView>.admin-workspace-toolbar')?.classList.add('hidden');A.enhance();let timer=null;for(const id of ['taskList','trackerBoardList']){const root=document.getElementById(id);if(root)new MutationObserver(()=>{clearTimeout(timer);if(A.ready)timer=setTimeout(()=>A.enhance(),40)}).observe(root,{childList:true})}});
 })();

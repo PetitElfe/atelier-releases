@@ -14,3 +14,5 @@
 .admin-contact-copy{display:block;margin:0 0 10px;padding:5px 0;background:transparent;border:0;color:inherit;text-align:left;font:inherit;min-height:30px}
 
 #adminView .admin-next-action{flex-basis:100%;min-height:0;padding:2px 0;border:0;background:transparent;box-shadow:none;text-align:left;font:inherit;font-size:.88em;color:inherit;opacity:.9;overflow-wrap:anywhere}#adminView .admin-next-action::before{content:"→ ";opacity:.7}#adminView .admin-next-action:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+
+.admin-connection-notice{display:flex;align-items:center;gap:12px;max-width:1080px;padding:8px 0;color:var(--text);font-size:.9em}.admin-connection-notice[hidden]{display:none!important}.admin-connection-notice>span{flex:1}.admin-connection-notice button{flex-shrink:0;min-height:32px;padding:4px 10px}
