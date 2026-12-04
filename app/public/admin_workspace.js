@@ -104,7 +104,7 @@ function decorate(){if(!A.ready||!window.AtelierStudio)return;const S=window.Ate
 }
 A.render=()=>{if(legacyRender){legacyRender();decorate()}};
 A.documentSettings=settings;
-let loading=null,loadAgain=false,readError='',retryTimer=null,retryCount=0;
+let loading=null,loadAgain=false,readError='',retryTimer=null,retryCount=0,lastData='';
 function connectionNotice(){
  let notice=document.getElementById('adminConnectionNotice');
  if(!notice){notice=N('div','admin-connection-notice');notice.id='adminConnectionNotice';notice.setAttribute('role','status');document.getElementById('adminList').before(notice)}
@@ -126,8 +126,9 @@ A.enhance=()=>{
    // A change queued while reading requires a fresh snapshot before rendering.
    while(loadAgain){loadAgain=false;data=await call('')}
    if(!data||!Array.isArray(data.cases)||!Array.isArray(data.actions)||!Array.isArray(data.files))throw Error('Réponse administrative incomplète. Ferme puis rouvre L’Atelier si le problème persiste.');
+   const signature=JSON.stringify(data),changed=signature!==lastData;
    A.data=data;const old=new Map(lifeAdmin.map(x=>[x.id,x]));lifeAdmin=data.cases.map(x=>({...old.get(x.id),...x,attachments:old.get(x.id)?.attachments||[]}));
-   A.ready=true;readError='';retryCount=0;clearTimeout(retryTimer);retryTimer=null;A.render();return true;
+   A.ready=true;readError='';retryCount=0;clearTimeout(retryTimer);retryTimer=null;if(changed){lastData=signature;A.render()}return true;
   }catch(e){readError=e.message||String(e);return false}
   finally{loading=null;connectionNotice();if(readError)scheduleReadRetry();if(loadAgain){loadAgain=false;if(!readError)A.enhance()}}
  });connectionNotice();return loading;
