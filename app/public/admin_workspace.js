@@ -122,7 +122,9 @@ A.enhance=()=>{
  if(loading){loadAgain=true;return loading}
  loading=Promise.resolve().then(async()=>{
   try{
-   const data=await call('');
+   let data=await call('');
+   // A change queued while reading requires a fresh snapshot before rendering.
+   while(loadAgain){loadAgain=false;data=await call('')}
    if(!data||!Array.isArray(data.cases)||!Array.isArray(data.actions)||!Array.isArray(data.files))throw Error('Réponse administrative incomplète. Ferme puis rouvre L’Atelier si le problème persiste.');
    A.data=data;const old=new Map(lifeAdmin.map(x=>[x.id,x]));lifeAdmin=data.cases.map(x=>({...old.get(x.id),...x,attachments:old.get(x.id)?.attachments||[]}));
    A.ready=true;readError='';retryCount=0;clearTimeout(retryTimer);retryTimer=null;A.render();return true;
