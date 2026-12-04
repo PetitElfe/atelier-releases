@@ -521,9 +521,9 @@
     },
     {
       "path": "public/life_companion.css",
-      "sha256": "5edbc7e335c90f17973d4767dd9e047b4fdb8c5526444f4f6240b0fa114e3d50"
+      "sha256": "0e891b2d08bbac03757066ecf71c4117463c71a61b96b3b2cd0ea6cda146d135"
     }
   ],
-  "notes": "Correctif de vérification des mises à jour : reprise automatique bornée des coupures locales, état de l’étoile fidèle, erreurs lisibles, délais de métadonnées limités, file de connexions Windows TEST adaptée au démarrage. Lot audit précédent conservé.",
-  "build_sequence": 2026120404
+  "notes": "Lisibilité du lien des sources officielles : accent clair du thème, couleur conservée après consultation, survol et focus clavier visibles. Correctifs et lot audit précédents conservés.",
+  "build_sequence": 2026120405
 }
