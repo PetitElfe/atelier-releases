@@ -146,13 +146,17 @@ jobs:
           profile: pixel_4
           emulator-boot-timeout: 720
           script: |
-            GOBLIN_OLD_APK="$RUNNER_TEMP/old-016/LAtelierDuGoblin-Mobile.apk" python tools/utility_android_emulator_test.py
-            adb shell input keyevent KEYCODE_WAKEUP
-            adb shell wm dismiss-keyguard
+            mkdir -p artifacts
+            adb install -r mobile/android/app/build/outputs/apk/release/app-release.apk
+            adb shell pm grant fr.atelierdugoblin.mobile android.permission.POST_NOTIFICATIONS
             adb install -r mobile/android/app/build/outputs/apk/androidTest/release/app-release-androidTest.apk
             adb shell am instrument -w fr.atelierdugoblin.mobile.test/androidx.test.runner.AndroidJUnitRunner | tee artifacts/android-contact-dial.txt
             grep -q 'OK (2 tests)' artifacts/android-contact-dial.txt
             adb pull /sdcard/Android/data/fr.atelierdugoblin.mobile/files/display-keyboard.png artifacts/display-keyboard.png
+            # Reset only the fresh disposable emulator BEFORE creating the old-note fixture.
+            # The subsequent upgrade test must preserve that fixture without uninstalling.
+            adb uninstall fr.atelierdugoblin.mobile
+            GOBLIN_OLD_APK="$RUNNER_TEMP/old-016/LAtelierDuGoblin-Mobile.apk" python tools/utility_android_emulator_test.py
       - name: Prepare reviewed candidate artifact
         run: |
           cp mobile/android/app/build/outputs/apk/release/app-release.apk LAtelierDuGoblin-Mobile.apk
