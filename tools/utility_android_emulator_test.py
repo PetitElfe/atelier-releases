@@ -54,7 +54,7 @@ def find(label,scroll=True):
             if fields:return fields[0]
         # The old release WebView exposes empty EditText accessibility labels.
         # Locate the fields in their observed named section and DOM order.
-        contexts={'Ma note avec hashtags':('Mes notes',0),'Titre de ma note':('Nouvelle note',0),'Contenu de ma note':('Nouvelle note',2),'Nom du minuteur':('⏲ Mes minuteurs de cuisine',0),'Minutes':('⏲ Mes minuteurs de cuisine',1),'Secondes':('⏲ Mes minuteurs de cuisine',2)}
+        contexts={'Ma note avec hashtags':('Mes notes',0),'Titre de ma note':('Nouvelle note',0),'Contenu de ma note':('Nouvelle note',2),'Nom du minuteur':('Minuteurs',0),'Minutes':('Minuteurs',1),'Secondes':('Minuteurs',2)}
         if label in contexts:
             heading,index=contexts[label]
             for parent in tree.iter('node'):
