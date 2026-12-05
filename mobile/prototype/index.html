@@ -271,7 +271,7 @@ body>header{display:grid!important;grid-template-columns:48px minmax(0,1fr) 48px
 body>header>button{position:relative!important;inset:auto!important;transform:none!important;min-width:0!important;min-height:48px!important;width:100%;box-sizing:border-box}
 body>header #menu{grid-column:1;width:48px}body>header #home{grid-column:2;max-width:100%;text-align:left;overflow-wrap:anywhere;line-height:1.35;justify-self:stretch}body>header #quickSettings{grid-column:3;width:48px;height:48px}
 #content{overflow-wrap:anywhere}.paper{padding:16px 16px calc(100px + env(safe-area-inset-bottom,0px))!important}
-#content button:not(.studio-mobile-battery):not(.studio-calendar-slot),.studio-mobile-modal button,.studio-menu button{min-height:48px;line-height:1.35;white-space:normal}
+#content button:not(.studio-mobile-battery):not(.studio-calendar-slot):not(.timed),.studio-mobile-modal button,.studio-menu button{min-height:48px;line-height:1.35;white-space:normal}
 #content input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]),#content select,.studio-mobile-modal input:not([type=checkbox]):not([type=radio]):not([type=color]),.studio-mobile-modal select{min-height:48px;max-width:100%;font-size:16px}
 #content textarea,.studio-mobile-modal textarea{font-size:16px;line-height:1.5;max-width:100%}.studio-mobile-modal{padding:16px;box-sizing:border-box;max-height:calc(100dvh - 24px)}
 .studio-mobile-modal-bar{display:flex;justify-content:flex-end;clear:both}.studio-modal-close{float:none;position:static}.studio-form{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.studio-form>label{display:grid;gap:6px;min-width:0}.studio-form input,.studio-form select,.studio-form textarea{box-sizing:border-box;width:100%}.studio-form input[type=checkbox]{width:auto}.studio-form .form-actions{display:flex;flex-wrap:wrap;gap:10px}
@@ -293,6 +293,9 @@ body>header #menu{grid-column:1;width:48px}body>header #home{grid-column:2;max-w
 body:has(#kitchenTimerPanel) #content>.panel>select,body:has(#kitchenTimerPanel) #content>.panel>input{display:block;width:100%;box-sizing:border-box;margin:10px 0}#kitchenTimerPanel>.mobile-technical{margin-bottom:0}#kitchenTimerPanel>.mobile-technical>button,#kitchenTimerPanel>.mobile-technical>input{display:block;margin:10px 0;width:100%;box-sizing:border-box}
 
 .mobile-today{align-content:start}
+
+/* Hourly appointments keep their actual duration; week labels stay on one line. */
+#content .studio-calendar-event.timed{min-height:20px;overflow:hidden;padding:3px;line-height:1.2}.studio-calendar-week .studio-calendar-event strong,.studio-calendar-week .studio-calendar-event small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;line-height:1.2}.studio-calendar-week .studio-calendar-event{min-width:0}.studio-calendar-week .studio-calendar-event small{font-size:10px}
 </style>
 </head><body>
 <header><button id="menu" aria-label="Ouvrir le menu">☰<span id="goblinUpdateDot" hidden aria-label="Mise à jour disponible" style="color:#e5d48f;font-size:14px"> ●</span></button><button type="button" class="header-home" id="home" aria-label="Revenir à aujourd’hui">L’Atelier du Goblin</button><button id="quickSettings" type="button" class="quick-settings" aria-label="Ouvrir les paramètres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.6 3h4.8l.6 2.5 1.6.9 2.5-.8 2.4 4.2-1.9 1.7v1.8l1.9 1.7-2.4 4.2-2.5-.8-1.6.9-.6 2.5H9.6L9 19.3l-1.6-.9-2.5.8-2.4-4.2 1.9-1.7v-1.8l-1.9-1.7 2.4-4.2 2.5.8L9 5.5 9.6 3Z"/><circle cx="12" cy="12" r="3"/></svg><span id="headerUpdateBadge" class="settings-badge" hidden>1</span></button></header>
@@ -1651,7 +1654,7 @@ setTimeout(autoCheckGoblin,1800);
   }else if(calendarMode==='month')monthGrid(calendarDay,host);
   else{
    const days=Array.from({length:calendarMode==='week'?7:1},(_,n)=>shift(calendarMode==='week'?monday(calendarDay):calendarDay,n));
-   const frame=S.node('div','studio-calendar-frame');frame.style.setProperty('--calendar-days',days.length);
+   const frame=S.node('div','studio-calendar-frame'+(calendarMode==='week'?' studio-calendar-week':''));frame.style.setProperty('--calendar-days',days.length);
    const heading=S.node('div','studio-calendar-days');heading.append(S.node('span'));
    for(const d of days){const b=S.button('',()=>{calendarDay=d;calendarMode='day';render()},iso(d)===iso(new Date())?'today':'');b.append(S.node('small','',d.toLocaleDateString('fr-FR',{weekday:'short'})),S.node('strong','',String(d.getDate())));b.setAttribute('aria-label',d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}));heading.append(b)}frame.append(heading);
    const allDay=S.node('div','studio-calendar-allday');allDay.append(S.node('small','','Journée'));let allDayCount=0;

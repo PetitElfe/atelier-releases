@@ -72,7 +72,7 @@
   }else if(calendarMode==='month')monthGrid(calendarDay,host);
   else{
    const days=Array.from({length:calendarMode==='week'?7:1},(_,n)=>shift(calendarMode==='week'?monday(calendarDay):calendarDay,n));
-   const frame=S.node('div','studio-calendar-frame');frame.style.setProperty('--calendar-days',days.length);
+   const frame=S.node('div','studio-calendar-frame'+(calendarMode==='week'?' studio-calendar-week':''));frame.style.setProperty('--calendar-days',days.length);
    const heading=S.node('div','studio-calendar-days');heading.append(S.node('span'));
    for(const d of days){const b=S.button('',()=>{calendarDay=d;calendarMode='day';render()},iso(d)===iso(new Date())?'today':'');b.append(S.node('small','',d.toLocaleDateString('fr-FR',{weekday:'short'})),S.node('strong','',String(d.getDate())));b.setAttribute('aria-label',d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}));heading.append(b)}frame.append(heading);
    const allDay=S.node('div','studio-calendar-allday');allDay.append(S.node('small','','Journée'));let allDayCount=0;
