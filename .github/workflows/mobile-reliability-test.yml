@@ -151,7 +151,8 @@ jobs:
             adb shell wm dismiss-keyguard
             adb install -r mobile/android/app/build/outputs/apk/androidTest/release/app-release-androidTest.apk
             adb shell am instrument -w fr.atelierdugoblin.mobile.test/androidx.test.runner.AndroidJUnitRunner | tee artifacts/android-contact-dial.txt
-            grep -q 'OK (1 test)' artifacts/android-contact-dial.txt
+            grep -q 'OK (2 tests)' artifacts/android-contact-dial.txt
+            adb pull /sdcard/Android/data/fr.atelierdugoblin.mobile/files/display-keyboard.png artifacts/display-keyboard.png
       - name: Prepare reviewed candidate artifact
         run: |
           cp mobile/android/app/build/outputs/apk/release/app-release.apk LAtelierDuGoblin-Mobile.apk
@@ -204,10 +205,14 @@ jobs:
       - run: npx playwright install --only-shell chromium
       - run: node --test tests/mobile_navigation_notes.test.cjs tests/mobile_auto_backup.test.cjs tests/mental_sync_race.test.cjs
       - run: node tools/mobile_reliability_browser_test.cjs
-      - run: node tools/admin_mobile_browser_test.cjs
-      - run: node tools/mobile_clean_browser_test.cjs
-      - run: node tools/mobile_readability_browser_test.cjs
-      - run: node tools/utility_android_sync_browser_test.cjs
+      - if: success() || failure()
+        run: node tools/admin_mobile_browser_test.cjs
+      - if: success() || failure()
+        run: node tools/mobile_clean_browser_test.cjs
+      - if: success() || failure()
+        run: node tools/mobile_readability_browser_test.cjs
+      - if: success() || failure()
+        run: node tools/utility_android_sync_browser_test.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -8,9 +8,34 @@
  function overlay(){for(const key of ['tasks','shopping','events','recipes']){pc[key]=(pc[key]||[]).filter(x=>!String(x.id).startsWith('local-'));for(const row of pc[key])delete row._pending}for(const job of jobs){if(job.base!==pcUrl||job.conflict)continue;const m=job.path.match(/^\/api\/(tasks|shopping|events|recipes)(?:\/(\d+))?$/);if(!m)continue;const rows=pc[m[1]]||[];if(job.method==='POST'){const temp='local-'+job.id;if(!rows.some(x=>x.id===temp))rows.push({...job.data,id:temp,_pending:true})}else{const row=rows.find(x=>String(x.id)===m[2]);if(row)Object.assign(row,job.data,{_pending:true})}}for(const key of ['tasks','shopping','events','recipes'])pc[key]=(pc[key]||[]).filter(x=>!x.archived)}
  function cache(){try{const clean=JSON.parse(JSON.stringify(pc));for(const key of ['tasks','shopping','events','recipes'])clean[key]=(clean[key]||[]).filter(x=>!String(x.id).startsWith('local-'));localStorage.setItem(cacheKey,JSON.stringify({base:pcUrl,pc:clean,identity,health:window.AtelierSyncHealth}));cached=true}catch(e){error='Cache hors ligne non enregistré : exporte une sauvegarde et libère un peu de place.'}}
  async function capabilities(){const c=await network('GET','/api/sync/capabilities');if(c.protocol!==2||!c.idempotent_writes||!c.field_conflicts)throw Error('Mets L’Atelier Windows à jour pour envoyer ces modifications en sécurité.');protocol=2;if(identity&&c.installation_id&&identity!==c.installation_id)throw Error('Cette adresse correspond à une autre installation. Les modifications en attente sont conservées.');identity=c.installation_id||identity;return c}
- async function drain(){if(draining||!pcUrl||!jobs.some(j=>j.base===pcUrl&&!j.conflict))return;const before=JSON.stringify(jobs);draining=true;try{await capabilities();for(const job of [...jobs]){if(job.base!==pcUrl||job.conflict)continue;try{sending=job.id;await network(job.method,job.path,{...job.data,_sync:{id:job.id,...(job.method==='PUT'?{base:job.original}:{})}});jobs=jobs.filter(x=>x.id!==job.id);saveJobs()}catch(e){if(e.status===409){job.conflict=e.message;saveJobs();continue}error='Modifications gardées sur ce téléphone : '+e.message;online=false;break}finally{sending=null}}}catch(e){error=e.message}finally{draining=false;overlay();if(before!==JSON.stringify(jobs)&&state.page==='connected'&&!syncEditorActive())render();window.MobileChrome?.paint()}}
+ async function drain(){
+  if(draining||!pcUrl||!jobs.some(j=>j.base===pcUrl&&!j.conflict))return;
+  const before=JSON.stringify(jobs);draining=true;
+  try{
+   await capabilities();const batch=[...jobs];
+   for(const job of batch){
+    if(job.base!==pcUrl||job.conflict)continue;
+    try{
+     sending=job.id;
+     const result=await network(job.method,job.path,{...job.data,_sync:{id:job.id,...(job.method==='PUT'?{base:job.original}:{})}});
+     // Tasks start unchecked on Windows. Keep a second receipted write durable
+     // before acknowledging their local creation, even if a reply is lost.
+     let followup=null;
+     if(job.method==='POST'&&job.path==='/api/tasks'&&job.afterCreate&&Object.keys(job.afterCreate).length){
+      if(!result.id)throw Error('La création n’a pas retourné son identifiant.');
+      followup={id:job.id+'-after-create',method:'PUT',path:'/api/tasks/'+result.id,data:job.afterCreate,original:Object.fromEntries(Object.keys(job.afterCreate).map(k=>[k,0])),base:job.base,createdAt:job.createdAt};
+     }
+     const old=jobs;jobs=jobs.filter(x=>x.id!==job.id);if(followup)jobs.push(followup);
+     try{saveJobs()}catch(e){jobs=old;throw e}
+     if(followup)batch.push(followup);
+    }catch(e){if(e.status===409){job.conflict=e.message;saveJobs();continue}error='Modifications gardées sur ce téléphone : '+e.message;online=false;break}
+    finally{sending=null}
+   }
+  }catch(e){error=e.message}
+  finally{draining=false;overlay();if(before!==JSON.stringify(jobs)&&state.page==='connected'&&!syncEditorActive())render();window.MobileChrome?.paint()}
+ }
  callPc=async function(method,path,data,base=pcUrl){
-   const local=path.match(/^\/api\/(tasks|shopping|events|recipes)\/(local-(.+))$/);if(method==='PUT'&&local&&base===pcUrl){const job=jobs.find(j=>j.id===local[3]&&j.base===base&&j.method==='POST'&&j.path==='/api/'+local[1]);if(!job)throw Error('Création locale introuvable.');if(sending===job.id)throw Error('Envoi en cours. Réessaie dans un instant.');const old=job.data;job.data={...old,...data};try{saveJobs()}catch(e){job.data=old;throw e}overlay();return {queued:true,id:local[2]};}
+   const local=path.match(/^\/api\/(tasks|shopping|events|recipes)\/(local-(.+))$/);if(method==='PUT'&&local&&base===pcUrl){const job=jobs.find(j=>j.id===local[3]&&j.base===base&&j.method==='POST'&&j.path==='/api/'+local[1]);if(!job)throw Error('Création locale introuvable.');if(sending===job.id)throw Error('Envoi en cours. Réessaie dans un instant.');const old=job.data,oldAfter=job.afterCreate;job.data={...old,...data};if(local[1]==='tasks'){const patch=Object.fromEntries(Object.entries(data).filter(([k])=>['completed','archived'].includes(k)));if(Object.keys(patch).length)job.afterCreate={...job.afterCreate,...patch}}try{saveJobs()}catch(e){job.data=old;job.afterCreate=oldAfter;throw e}overlay();return {queued:true,id:local[2]};}
 
    if(base===pcUrl&&path==='/api/mobile/notes'){
      if(method==='GET'){noteVersion=await network('GET','/api/mobile/notes-v2',undefined,base);return noteVersion.notes.filter(n=>!n.deleted_at)}
