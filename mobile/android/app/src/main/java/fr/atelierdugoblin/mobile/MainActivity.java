@@ -122,38 +122,34 @@ public class MainActivity extends Activity {
         frame.addView(webView, new FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT));
-        if (Build.VERSION.SDK_INT >= 30) {
-            getWindow().setDecorFitsSystemWindows(false);
-            WindowInsetsController controller = getWindow().getInsetsController();
-            if (controller != null) {
-                controller.hide(WindowInsets.Type.navigationBars());
-                controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-            }
-        } else {
-            getWindow().getDecorView().setSystemUiVisibility(
-                View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
-                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
-                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION |
-                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
-                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
-        }
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
         frame.setOnApplyWindowInsetsListener((view, insets) -> {
-            int top, bottom;
+            int top, bottom, left=0, right=0;
             if (Build.VERSION.SDK_INT >= 30) {
-                top = insets.getInsets(WindowInsets.Type.statusBars()).top;
-                bottom = 0; // Navigation controls are hidden; WebView gets the full usable height.
+                android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                android.graphics.Insets keyboard=insets.getInsets(WindowInsets.Type.ime());
+                top=bars.top;bottom=Math.max(bars.bottom,keyboard.bottom);left=bars.left;right=bars.right;
             } else {
-                top = insets.getSystemWindowInsetTop();
-                bottom = 0;
+                top=insets.getSystemWindowInsetTop();bottom=insets.getSystemWindowInsetBottom();
+                left=insets.getSystemWindowInsetLeft();right=insets.getSystemWindowInsetRight();
             }
-            FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) webView.getLayoutParams();
-            if (params.topMargin != top || params.bottomMargin != bottom) {
-                params.topMargin = top;
-                params.bottomMargin = bottom;
-                webView.setLayoutParams(params);
+            FrameLayout.LayoutParams params=(FrameLayout.LayoutParams)webView.getLayoutParams();
+            if(params.topMargin!=top||params.bottomMargin!=bottom||params.leftMargin!=left||params.rightMargin!=right){
+                params.setMargins(left,top,right,bottom);webView.setLayoutParams(params);
             }
             return insets;
         });
+        webView.addJavascriptInterface(new Object(){
+            @JavascriptInterface public void theme(String value){
+                if(!"dark".equals(value)&&!"classic".equals(value))return;
+                runOnUiThread(()->{
+                    boolean light="classic".equals(value);int color=light?Color.rgb(241,229,201):Color.rgb(36,55,45);
+                    frame.setBackgroundColor(color);getWindow().setStatusBarColor(color);getWindow().setNavigationBarColor(color);
+                    if(Build.VERSION.SDK_INT>=30){WindowInsetsController c=getWindow().getInsetsController();if(c!=null){int mask=WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;c.setSystemBarsAppearance(light?mask:0,mask);}}
+                });
+            }
+        },"AtelierDisplay");
         setContentView(frame);
         frame.requestApplyInsets();
         webView.loadUrl("https://appassets.androidplatform.net/assets/index.html");

@@ -28,7 +28,7 @@ def build(shared=None):
     else:html=html.replace('</script>',groceries+'\n</script>')
     utility='/* UTILITY_SYNC_EXTENSION_START */\n'+(target/'utility_sync_extension.js').read_text()+'\n/* UTILITY_SYNC_EXTENSION_END */'
     html=re.sub(r'/\* UTILITY_SYNC_EXTENSION_START \*/.*?/\* UTILITY_SYNC_EXTENSION_END \*/',lambda _:utility,html,flags=re.S)
-    chrome_style='<style id="mobileChromeStyles">'+(target/'mobile_chrome.css').read_text()+'\n'+(target/'daily_features.css').read_text()+'\n'+(target/'admin_mobile.css').read_text()+'</style>'
+    chrome_style='<style id="mobileChromeStyles">'+(target/'daily_features.css').read_text()+'\n'+(target/'admin_mobile.css').read_text()+'\n'+(target/'mobile_chrome.css').read_text()+'</style>'
     if 'id="mobileChromeStyles"' in html:html=re.sub(r'<style id="mobileChromeStyles">.*?</style>',lambda _:chrome_style,html,flags=re.S)
     else:html=html.replace('</head>',chrome_style+'\n</head>')
     chrome='/* MOBILE_CHROME_START */\n'+(target/'mobile_chrome.js').read_text()+'\n'+(target/'admin_contacts.js').read_text()+'\n'+(target/'admin_mobile.js').read_text()+'\n'+(target/'food_mobile.js').read_text()+'\n/* MOBILE_CHROME_END */'
