@@ -11,7 +11,7 @@ concurrency:
 jobs:
   signed-test-prerelease:
     needs: sync-browser
-    if: false # Enable only after the candidate screenshots and browser results are reviewed.
+    if: github.repository == 'PetitElfe/atelier-releases'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
