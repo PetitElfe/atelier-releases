@@ -53,3 +53,6 @@ body:has(#kitchenTimerPanel) #content>.panel>select,body:has(#kitchenTimerPanel)
 
 /* Hourly appointments keep their actual duration; week labels stay on one line. */
 #content .studio-calendar-event.timed{min-height:20px;overflow:hidden;padding:3px;line-height:1.2}.studio-calendar-week .studio-calendar-event strong,.studio-calendar-week .studio-calendar-event small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;line-height:1.2}.studio-calendar-week .studio-calendar-event{min-width:0}.studio-calendar-week .studio-calendar-event small{font-size:10px}
+
+.studio-calendar-allday>div{min-width:0;overflow:hidden}.studio-calendar-allday .studio-calendar-event{width:100%;max-width:100%;min-width:0;overflow:hidden}
+.grocery-app:has(.grocery-footer){padding-bottom:112px}.grocery-footer{position:fixed;bottom:var(--mobile-tabs-height,68px);left:50%;transform:translateX(-50%);width:min(640px,100%);box-sizing:border-box;padding:12px 16px;z-index:3;background:var(--paper-bg);border-top:1px solid var(--card-border)}.grocery-footer .grocery-total{margin:0;padding:0;font-size:17px}.grocery-food-info svg{width:20px;height:20px;display:block;margin:auto}
