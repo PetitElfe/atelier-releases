@@ -1,0 +1,40 @@
+name: Mobile audit read-only 20261205
+on:
+  push:
+    branches: [test/mobile-audit-20261205]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONUTF8: '1'
+      ATELIER_PC_APP: '${{ github.workspace }}/pc/app/app.py'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 03fc321b8f5ce9afb8c494666bed98ca586de95b
+          path: pc
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python tools/bundle_studio_mobile.py
+      - run: node --test tests/mobile_navigation_notes.test.cjs tests/mobile_auto_backup.test.cjs tests/mental_sync_race.test.cjs
+      - run: npm install --no-save playwright@1.62.1
+      - run: npx playwright install --only-shell chromium
+      - run: node tools/mobile_audit_20261205.cjs
+      - run: node tools/mobile_clean_browser_test.cjs
+        continue-on-error: true
+      - run: node tools/mobile_readability_browser_test.cjs
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-audit-20261205
+          path: artifacts/
+          retention-days: 7
