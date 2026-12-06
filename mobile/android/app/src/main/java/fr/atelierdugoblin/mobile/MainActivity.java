@@ -47,7 +47,12 @@ public class MainActivity extends Activity {
         webView.setWebViewClient(new WebViewClientCompat() {
             @Override public void onPageFinished(WebView view,String url) { openGroceryIntent(); }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                Uri uri = request.getUrl();
+                return handleNavigation(request.getUrl());
+            }
+            @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return handleNavigation(Uri.parse(url));
+            }
+            private boolean handleNavigation(Uri uri) {
                 if ("https".equals(uri.getScheme()) && "appassets.androidplatform.net".equals(uri.getHost())) return false;
                 if ("tel".equals(uri.getScheme())) {
                     String number=uri.getSchemeSpecificPart();
