@@ -43,6 +43,16 @@ def make_server(pid_file):
     try:
         return server_type((HOST, PORT), Handler), PORT
     except OSError as first_error:
+        if PORT == 8876:
+            # A second launch must never stop the window already using TEST.
+            # Allow the old process time to release the port during a restart.
+            for _ in range(30):
+                time.sleep(0.1)
+                try:
+                    return server_type((HOST, PORT), Handler), PORT
+                except OSError as exc:
+                    last_error = exc
+            raise OSError("Le port 8876 est déjà utilisé. Vérifie la fenêtre TEST ouverte.") from last_error
         print("[Atelier] Une ancienne instance semble encore utiliser le port 8765.")
         _kill_stale_atelier(pid_file)
         last_error=first_error

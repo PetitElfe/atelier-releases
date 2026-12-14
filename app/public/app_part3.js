@@ -779,9 +779,28 @@ async function atelierPollUpdate(){
       const state=await atelierUpdateRequest('/api/update/status');
       if(state.phase==='success'){
         message.textContent='Mise à jour installée. Redémarrage complet…';
-        try{await atelierUpdateRequest('/api/update/restart-window',{method:'POST',headers:{'X-Atelier-Update':'1'}})}catch{}
-        // Après l’arrêt/redémarrage du serveur, forcer un nouvel HTML/JS.
-        window.location.replace('/?atelier_reloaded='+Date.now());
+        if(location.port==='8876' && window.chrome?.webview){
+          try{
+            const restart=await atelierUpdateRequest('/api/update/restart-window',{method:'POST',headers:{'X-Atelier-Update':'1'}});
+            // The native host closes its server. Let the new window load the UI.
+            if(restart.scheduled){
+              setTimeout(()=>{
+                message.textContent='Si cette fenêtre reste ouverte, ferme-la puis relance L’Atelier TEST.';
+                atelierUpdatePolling=false;
+                check.disabled=false;
+              },55000);
+              return;
+            }
+          }catch{
+            message.textContent='Mise à jour installée. Ferme cette fenêtre puis relance L’Atelier TEST.';
+            atelierUpdatePolling=false;
+            check.disabled=false;
+            return;
+          }
+        }
+        atelierUpdatePolling=false;
+        check.disabled=false;
+        await atelierReloadWhenReady();
         return;
       }
       if(state.phase==='error'){
@@ -805,9 +824,43 @@ async function atelierPollUpdate(){
   atelierUpdatePolling=false;check.disabled=false;
 }
 $('#settingsCheckUpdates').onclick=()=>atelierCheckForUpdates({automatic:false});
-$('#settingsReloadUi')?.addEventListener('click',()=>{
-  window.location.replace('/?atelier_reloaded='+Date.now());
-});
+let atelierReloadPending=false;
+async function atelierReloadWhenReady(){
+  if(atelierReloadPending)return;
+  atelierReloadPending=true;
+  const message=$('#settingsUpdateMessage');
+  try{
+    if(location.port==='8876'){
+      const deadline=Date.now()+30000;
+      let ready=false;
+      while(Date.now()<deadline){
+        try{
+          const runtime=await atelierUpdateRequest('/api/runtime-version',{timeout:1500});
+          if(runtime.version==='0.18.0'){ready=true;break;}
+        }catch{}
+        if(message)message.textContent='Connexion à L’Atelier en cours…';
+        await new Promise(resolve=>setTimeout(resolve,750));
+      }
+      if(!ready){
+        const detail='Serveur local indisponible. Ferme puis relance L’Atelier TEST.';
+        if(message)message.textContent=detail;
+        if(!message?.getClientRects().length)window.alert(detail);
+        return;
+      }
+    }
+    window.location.replace('/?atelier_reloaded='+Date.now());
+  }finally{atelierReloadPending=false;}
+}
+$('#settingsReloadUi')?.addEventListener('click',atelierReloadWhenReady);
+if(location.port==='8876'){
+  window.addEventListener('keydown',event=>{
+    if(event.defaultPrevented || event.altKey || event.shiftKey)return;
+    if(event.key==='F5' || (event.ctrlKey && event.key.toLowerCase()==='r')){
+      event.preventDefault();
+      atelierReloadWhenReady();
+    }
+  });
+}
 function atelierShowEdition(){
   const port=location.port;
   const edition=port==='8876'?'ALPHA TEST (8876)':port==='8877'?'Nathan (8877)':port==='8765'?'Stable (8765)':'Installation locale (port '+port+')';

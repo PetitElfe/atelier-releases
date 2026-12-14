@@ -33,7 +33,7 @@
     },
     {
       "path": "app_part3.py",
-      "sha256": "ab05faaaff35d022bd2f32f0f2e8c1c18e1c0c211e3c1612edda29e12e724704"
+      "sha256": "fb7a6813ad9251971634e78ad95c4c30ab1b63617a5af93f20acbd33ac78bedb"
     },
     {
       "path": "creator_access.py",
@@ -93,7 +93,7 @@
     },
     {
       "path": "public/app_part3.js",
-      "sha256": "cae98f0b34cb9d16697efb91cea8840e75f7fc918d31249faab565c5c3f5fb1a"
+      "sha256": "0b2bcf0b62a65fea3082c87ae46f85917f4f104ab576e6136f813928ef0e25d7"
     },
     {
       "path": "public/big_refonte.css",
@@ -524,6 +524,6 @@
       "sha256": "0e891b2d08bbac03757066ecf71c4117463c71a61b96b3b2cd0ea6cda146d135"
     }
   ],
-  "notes": "Lisibilité du lien des sources officielles : accent clair du thème, couleur conservée après consultation, survol et focus clavier visibles. Correctifs et lot audit précédents conservés.",
-  "build_sequence": 2026120405
+  "notes": "Windows TEST – Protection contre les doubles démarrages et reconnexion avant actualisation. La fenêtre attend la relance native après mise à jour.",
+  "build_sequence": 2026121401
 }
