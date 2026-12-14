@@ -529,9 +529,9 @@
     },
     {
       "path": "google_agenda.py",
-      "sha256": "1ceba21e316c9434d3ae5a2b3d833a18e65e44c650bffd1348c809e8c35e5a18"
+      "sha256": "704d31afb598f5df0f268849366b78692bba3bca7405b4a825c25514b3899218"
     }
   ],
-  "notes": "Google Agenda : synchronisation automatique après enregistrement sur PC, y compris pendant un envoi précédent.",
-  "build_sequence": 2026121404
+  "notes": "Google Agenda : reprise des suppressions et modifications après interruption, couleur seule, suppression d’une occurrence et protection des pièces jointes.",
+  "build_sequence": 2026121405
 }

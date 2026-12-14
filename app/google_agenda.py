@@ -240,6 +240,30 @@ def signature(fields):
     return hashlib.sha256(json.dumps(fields, sort_keys=True).encode()).hexdigest()
 
 
+def delete_remote(endpoint, item, token):
+    try:
+        request(endpoint, 'DELETE', token=token, etag=item['etag'])
+    except HTTPError as exc:
+        # A previous DELETE may have succeeded before its response was lost.
+        if exc.code not in (404, 410):
+            raise
+
+
+def change_request(db, calendar, eid, gid, digest, endpoint, method, body, token, etag=None):
+    # Keep both the last acknowledged state and the attempted state. A timeout
+    # after Google commits must not turn a later local delete into an import.
+    with db:
+        db.execute('INSERT OR REPLACE INTO google_pending_writes VALUES(?,?,?,?)',
+                   (calendar,eid,gid,digest))
+    try:
+        request(endpoint, method, body, token, etag)
+    except HTTPError as exc:
+        if exc.code in (400,403,404,409,410,412,422):
+            with db:
+                db.execute('DELETE FROM google_pending_writes WHERE calendar=? AND local_id=?',(calendar,eid))
+        raise
+
+
 def synchronize(config, db):
     grant = request(TOKEN, 'POST', {k:config[k] for k in ('client_id','client_secret','refresh_token')}
                     | {'grant_type':'refresh_token'})
@@ -257,8 +281,20 @@ def synchronize(config, db):
     db.execute('''CREATE TABLE IF NOT EXISTS google_event_links(
         calendar TEXT, local_id INTEGER, google_id TEXT, fingerprint TEXT,
         PRIMARY KEY(calendar,local_id), UNIQUE(calendar,google_id))''')
+    db.execute('''CREATE TABLE IF NOT EXISTS google_pending_writes(
+        calendar TEXT, local_id INTEGER, google_id TEXT, fingerprint TEXT,
+        PRIMARY KEY(calendar,local_id))''')
     db.commit()
     links = {r['local_id']:r for r in db.execute('SELECT * FROM google_event_links WHERE calendar=?',(calendar,))}
+    pending = {r['local_id']:r for r in db.execute('SELECT * FROM google_pending_writes WHERE calendar=?',(calendar,))}
+    for eid, attempt in pending.items():
+        candidate = remote.get(attempt['google_id'])
+        if candidate and candidate.get('status')!='cancelled':
+            try:
+                if signature(local_fields(remote_fields(candidate)))==attempt['fingerprint']:
+                    links[eid] = attempt
+            except (KeyError,ValueError,OverflowError):
+                pass
     rows = {r['id']:dict(r) for r in db.execute('SELECT * FROM events')}
     exceptions = {}
     for action in db.execute("SELECT event_id,instance_date FROM event_instance_actions WHERE action IN ('hidden','postponed','cancelled')"):
@@ -276,10 +312,11 @@ def synchronize(config, db):
     known_ids = {link["google_id"] for link in links.values()}
     issues = []
     def remember(eid, gid, digest):
+        db.execute('DELETE FROM google_pending_writes WHERE calendar=? AND local_id=?',(calendar,eid))
         db.execute('INSERT OR REPLACE INTO google_event_links VALUES(?,?,?,?)',(calendar,eid,gid,digest))
     def report(title, reason):
         issues.append(str(title)[:70]+' — '+reason)
-    for eid in sorted(set(rows) | set(links)):
+    for eid in sorted(set(rows) | set(links) | set(pending)):
         row, link = rows.get(eid), links.get(eid)
         gid = link['google_id'] if link else 'a'+hashlib.sha256((calendar+':'+str(eid)).encode()).hexdigest()
         other = remote.pop(gid,None)
@@ -288,15 +325,28 @@ def synchronize(config, db):
             report((row or other or {}).get('title') or (other or {}).get('summary','Google'), 'occurrence modifiée sur Google, série préservée')
             continue
         if not row:
+            if not other and (link or eid in pending):
+                try:
+                    other = request(endpoint,token=token)
+                except HTTPError as exc:
+                    if exc.code not in (404,410):
+                        report('Suppression PC', 'vérification Google impossible, nouvel essai prévu')
+                        continue
             if other and other.get('status')!='cancelled':
                 try:
-                    if signature(local_fields(remote_fields(other))) != link['fingerprint']:
+                    if not link or signature(local_fields(remote_fields(other))) != link['fingerprint']:
                         raise ValueError()
-                    request(endpoint,'DELETE',token=token,etag=other['etag'])
-                except (KeyError,ValueError):
+                    delete_remote(endpoint,other,token)
+                except HTTPError as exc:
+                    if exc.code not in (400,403,409,412,422):
+                        raise
+                    report(other.get('summary','Google'), 'suppression en attente, réponse Google '+str(exc.code))
+                    continue
+                except (KeyError,ValueError,OverflowError):
                     report(other.get('summary','Google'), 'supprimé sur PC et modifié sur Google')
                     continue
             with db:
+                db.execute('DELETE FROM google_pending_writes WHERE calendar=? AND local_id=?',(calendar,eid))
                 db.execute('DELETE FROM google_event_links WHERE calendar=? AND local_id=?',(calendar,eid))
             continue
         try:
@@ -304,15 +354,21 @@ def synchronize(config, db):
             if row['recurrence']=='none' and row['event_date'] in skipped:
                 if other and other.get('status')!='cancelled' and link:
                     if signature(local_fields(remote_fields(other)))==link['fingerprint']:
-                        request(endpoint,'DELETE',token=token,etag=other['etag'])
+                        delete_remote(endpoint,other,token)
                     else:
                         report(row['title'],'rendez-vous masqué et modifié sur Google')
                 continue
             fields = local_fields(dict(row,skips=skipped))
             digest = signature(fields)
             if not other and link:
-                report(row['title'],'absent de la réponse Google, conservé sur PC')
-                continue
+                try:
+                    other = request(endpoint,token=token)
+                except HTTPError as exc:
+                    if exc.code==410:
+                        other = {'status':'cancelled'}
+                    else:
+                        report(row['title'],'absent de la réponse Google, conservé sur PC')
+                        continue
             if other and other.get('status')=='cancelled':
                 if not link or link['fingerprint']!=digest:
                     report(row['title'],'suppression Google et modification locale')
@@ -325,6 +381,7 @@ def synchronize(config, db):
                     private = any(row[key] for key in ('notes','contact','travel_time','url') if key in row.keys())
                     if private or any(db.execute(sql,(eid,)).fetchone() for sql in (
                             "SELECT 1 FROM reminders WHERE entity_type='event' AND entity_id=?",
+                            "SELECT 1 FROM event_attachments WHERE event_id=?",
                             "SELECT 1 FROM event_preparations WHERE event_id=?",
                             "SELECT 1 FROM event_completions WHERE event_id=?",
                             "SELECT 1 FROM admin_documents WHERE event_id=?",
@@ -333,6 +390,7 @@ def synchronize(config, db):
                         continue
                     db.execute('CREATE TABLE IF NOT EXISTS google_event_trash (removed_at TEXT, original TEXT)')
                     db.execute('INSERT INTO google_event_trash VALUES(?,?)',(datetime.now().isoformat(),json.dumps(dict(row))))
+                    db.execute('DELETE FROM google_pending_writes WHERE calendar=? AND local_id=?',(calendar,eid))
                     db.execute('DELETE FROM events WHERE id=?',(eid,))
                     db.execute('DELETE FROM google_event_links WHERE calendar=? AND local_id=?',(calendar,eid))
                 continue
@@ -344,20 +402,18 @@ def synchronize(config, db):
                 if duplicate:
                     report(row['title'],'rendez-vous Google similaire, vérifie avant de le copier')
                     continue
-                request(url,'POST',dict(fields,id=gid),token)
+                change_request(db,calendar,eid,gid,digest,url,'POST',dict(fields,id=gid),token)
             else:
                 incoming = remote_fields(other)
-                if set(incoming['skips']) != set(skipped) and not skipped:
-                    report(row['title'],'exception de série à vérifier dans Google Agenda')
-                    continue
                 remote_digest = signature(local_fields(incoming))
                 if remote_digest != digest:
                     if not link or (link['fingerprint'] not in (digest,remote_digest)):
                         report(row['title'],'modifié des deux côtés, harmonise les deux versions')
                         continue
                     if digest == link['fingerprint']:
-                        if set(incoming['skips'])!=set(skipped):
-                            report(row['title'],'exception de série à vérifier')
+                        removed_dates = set(incoming['skips']) - set(skipped)
+                        if set(skipped) - set(incoming['skips']):
+                            report(row['title'],'date rétablie sur Google à vérifier sur le PC')
                             continue
                         if color_id(row)==other.get('colorId'):
                             incoming['color'] = row['color']
@@ -370,21 +426,30 @@ def synchronize(config, db):
                             current = db.execute('SELECT * FROM events WHERE id=?',(eid,)).fetchone()
                             if not current or dict(current)!=dict(row):
                                 continue
+                            for day in removed_dates:
+                                db.execute('''INSERT INTO event_instance_actions(event_id,instance_date,action,action_at)
+                                    SELECT ?,?,'hidden',? WHERE NOT EXISTS (
+                                        SELECT 1 FROM event_instance_actions WHERE event_id=? AND instance_date=?)''',
+                                    (eid,day,datetime.now().isoformat(timespec='seconds'),eid,day))
                             db.execute('''UPDATE events SET title=:title,location=:location,event_date=:event_date,
                                 start_time=:start_time,end_time=:end_time,all_day=:all_day,color=:color,recurrence=:recurrence,span_days=:span_days,updated_at=:stamp WHERE id=:eid''',
                                 dict(incoming,eid=eid,stamp=datetime.now().isoformat(timespec='seconds')))
                             remember(eid,gid,remote_digest)
                         continue
-                    patch = dict(fields)
+                    # Omit unchanged properties, especially recurrence and exception dates.
+                    previous = local_fields(incoming)
+                    patch = {key:value for key,value in fields.items() if previous.get(key)!=value}
+                    if 'start' in patch or 'end' in patch:
+                        patch.update(start=fields['start'],end=fields['end'])
                     if 'recurrence' not in fields and other.get('recurrence'):
                         patch['recurrence'] = []
                     if 'colorId' not in fields and other.get('colorId'):
                         patch['colorId'] = None
-                    request(endpoint,'PATCH',patch,token,other['etag'])
+                    change_request(db,calendar,eid,gid,digest,endpoint,'PATCH',patch,token,other['etag'])
             with db:
                 remember(eid,gid,digest)
         except HTTPError as exc:
-            if exc.code not in (400,409,412,422):
+            if exc.code not in (400,403,404,409,410,412,422):
                 raise
             report(row['title'], 'Google a refusé la modification ('+str(exc.code)+'), à vérifier')
         except (ValueError,KeyError,OverflowError):
