@@ -29,11 +29,11 @@
     },
     {
       "path": "app_part2.py",
-      "sha256": "462a4e58fb616cf3aa52d437c627a01f03aca979c3fb675d44a03ac07131b879"
+      "sha256": "bff16613ca81d447fb14617bac7b690a74a04a665796b932a9211d7f03f41936"
     },
     {
       "path": "app_part3.py",
-      "sha256": "fb7a6813ad9251971634e78ad95c4c30ab1b63617a5af93f20acbd33ac78bedb"
+      "sha256": "f743f189fe66812a81b083fe3396ad538c80d81cadb5339bffca8975e0a234aa"
     },
     {
       "path": "creator_access.py",
@@ -161,7 +161,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "11c3b6101c9d3e7ddfa7c81e1f59d08f12dd0a38d293a15d6b8c0deb78f0950b"
+      "sha256": "dc35862f3fb70a05476803ff12adcea8ed1df511b26994a83ac8a8f8b6522c31"
     },
     {
       "path": "public/interface_reference.css",
@@ -522,8 +522,16 @@
     {
       "path": "public/life_companion.css",
       "sha256": "0e891b2d08bbac03757066ecf71c4117463c71a61b96b3b2cd0ea6cda146d135"
+    },
+    {
+      "path": "public/google_agenda.js",
+      "sha256": "0d1e53468845e30728f91dbda4ea52fa027a8311a7e3f60087874495d87f4227"
+    },
+    {
+      "path": "google_agenda.py",
+      "sha256": "c0ff9ea2338a59ecbda5ee055132b37df552c6f00d294e901b9833f7237a790f"
     }
   ],
-  "notes": "Windows TEST – Protection contre les doubles démarrages et reconnexion avant actualisation. La fenêtre attend la relance native après mise à jour.",
-  "build_sequence": 2026121401
+  "notes": "Google Agenda facultatif dans Paramètres. Synchronisation aller-retour des rendez-vous simples dans un agenda dédié après autorisation.",
+  "build_sequence": 2026121402
 }

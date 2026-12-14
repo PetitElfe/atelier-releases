@@ -760,6 +760,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         u = urlparse(self.path); p = u.path
+        if p.startswith('/api/google-agenda/') and PORT == 8876 and os.name == 'nt':
+            import google_agenda
+            return google_agenda.handle(self, p.split('/')[-1])
         if cycle_tracking.serve(self,self.command,p,DB_PATH):return
         import alimentation
         if alimentation.serve(self,self.command,p,DB_PATH):return

@@ -467,6 +467,25 @@
         <div class="settings-grid">
 
 
+          <section class="settings-card" id="googleAgendaCard" hidden>
+            <h3>Google Agenda</h3>
+            <p>Dans Google Agenda, choisis « L’Atelier du Goblin » pour créer un rendez-vous depuis ton téléphone.</p>
+            <output aria-live="polite"></output>
+            <details>
+              <summary>Configurer la connexion</summary>
+              <p>Dans Google Cloud, active Google Calendar API. Configure l’accès OAuth, ajoute ton adresse aux utilisateurs de test et crée un client de type Application de bureau. Sélectionne ici son fichier JSON.</p>
+              <label>Client Google <input type="file" accept=".json,application/json"></label>
+              <button type="button" data-action="connect">Autoriser avec Google</button>
+            </details>
+            <button type="button" data-action="sync" hidden>Synchroniser maintenant</button>
+            <button type="button" data-action="toggle" hidden>Mettre en pause</button>
+            <button type="button" data-action="reauthorize" hidden>Réautoriser le même compte</button>
+            <details><summary>Rendez-vous synchronisés</summary>
+              <p>Toutes les 5 minutes quand le serveur PC fonctionne. Les nouveaux rendez-vous simples à partir d’aujourd’hui et les journées entières sont inclus. Titre, date, horaires, lieu et suppressions sont partagés. Les notes restent privées. Sans heure de fin, la durée sur Google est de 1 h.</p>
+              <p>Les séries, invitations et événements de plusieurs jours sont à gérer séparément. Si les deux versions diffèrent, rends leurs titres, horaires et lieux identiques. Une suppression Google avec des éléments liés doit être confirmée en supprimant le rendez-vous sur le PC.</p>
+            </details>
+            <ul></ul>
+          </section>
           <section class="settings-card" id="settingsUpdatesCard">
             <div class="settings-card-title">
               <span class="settings-card-icon">↻</span>
@@ -718,5 +737,6 @@
 <link rel="stylesheet" href="/daily_features.css"><script src="/daily_features.js"></script>
 <link rel="stylesheet" href="/workspace_coherence.css"><script src="/workspace_coherence.js"></script>
 <link rel="stylesheet" href="/life_companion.css"><script src="/life_companion.js"></script>
+<script src="/google_agenda.js"></script>
 </body>
 </html>

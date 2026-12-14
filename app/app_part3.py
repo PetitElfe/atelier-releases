@@ -102,6 +102,12 @@ if __name__ == '__main__':
 
     try:
         local_icon.start(DATA,'NATHAN' if active_port==8877 else 'MISU')
+        if active_port == 8876 and os.name == 'nt':
+            try:
+                import google_agenda
+                google_agenda.start(conn)
+            except Exception:
+                print("[Atelier] Google Agenda indisponible sur ce profil Windows.")
         server.serve_forever()
     except KeyboardInterrupt:
         pass
