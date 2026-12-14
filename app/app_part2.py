@@ -332,6 +332,14 @@ class Handler(BaseHTTPRequestHandler):
         print('[Atelier]', fmt % args)
 
     def _json(self, data, status=200):
+        if (PORT == 8876 and os.name == 'nt' and 200 <= status < 300
+                and self.command in ('POST', 'PUT', 'DELETE')):
+            route = urlparse(self.path).path
+            if (route == '/api/events' or route.startswith('/api/events/')
+                    or route == '/api/mobile/admin-workspace/event'):
+                # Notify before writing the response, even if the client disconnects.
+                import google_agenda
+                google_agenda.wake.set()
         raw = json.dumps(data, ensure_ascii=False).encode('utf-8')
         self.send_response(status)
         self.send_header('Content-Type', 'application/json; charset=utf-8')

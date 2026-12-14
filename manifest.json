@@ -29,7 +29,7 @@
     },
     {
       "path": "app_part2.py",
-      "sha256": "34b1f561183f7ef74135f37bc250c45be87d5f39e0b9e10b929e0aa9949021fd"
+      "sha256": "c6a0e44c14d60d89f119822d315bd9b2c69f37184e3ae15bf4b3fbb83fc0ac58"
     },
     {
       "path": "app_part3.py",
@@ -161,7 +161,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "e27d4ef3a096360c8a14153de1c1c36fe2694629c7fe32d0e130e9c9ef04c227"
+      "sha256": "029f6f422d1952abb1c3f1335e3c074a3d8e1f47afabd54e86719117836f5b96"
     },
     {
       "path": "public/interface_reference.css",
@@ -529,9 +529,9 @@
     },
     {
       "path": "google_agenda.py",
-      "sha256": "42319ca7076c354293eeda415a6d5053c986b2a485675d0d301f86fc8dc12912"
+      "sha256": "1ceba21e316c9434d3ae5a2b3d833a18e65e44c650bffd1348c809e8c35e5a18"
     }
   ],
-  "notes": "Google Agenda : historique, séries simples, jours exclus, couleurs et rendez-vous sur plusieurs jours. Protection des exceptions Google.",
-  "build_sequence": 2026121403
+  "notes": "Google Agenda : synchronisation automatique après enregistrement sur PC, y compris pendant un envoi précédent.",
+  "build_sequence": 2026121404
 }

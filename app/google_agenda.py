@@ -418,7 +418,8 @@ def synchronize(config, db):
 
 
 def run(client=None):
-    if not lock.acquire(False):
+    # The worker must not drop a pending edit while authorization owns the lock.
+    if not lock.acquire(blocking=client is None):
         return
     status['busy'] = True
     try:
@@ -453,12 +454,17 @@ def start(connection):
     connect = connection
     vault = Path(os.environ['LOCALAPPDATA']) / 'LAtelierDuGoblinMisu' / 'google-agenda.dat'
     vault.parent.mkdir(parents=True,exist_ok=True)
-    def loop():
-        while True:
-            run()
-            wake.wait(300)
-            wake.clear()
-    threading.Thread(target=loop,daemon=True).start()
+    threading.Thread(target=sync_loop,daemon=True).start()
+
+
+def sync_loop():
+    while True:
+        # Clear before reading SQLite. An edit during network I/O schedules another pass.
+        wake.clear()
+        run()
+        if wake.wait(300):
+            # Batch rapid edits without delaying the local save or the first startup.
+            time.sleep(0.8)
 
 
 def handle(handler, action):
