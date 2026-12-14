@@ -115,48 +115,125 @@ def authorize(client, previous=None):
     save(config)
 
 
-def local_fields(row):
+COLORS = {'sage':'2', 'mauve':'3', 'gold':'5', 'red':'11', 'pink':'4',
+          'blue':'1', 'peach':'6', 'cream':'8', 'deep-blue':'9', 'deep-green':'10'}
+REVERSE = {v:k for k,v in COLORS.items()} | {'7':'blue'}
+AUTO = {'medical':'2', 'important':'11'}
+
+
+def color_id(row):
+    return COLORS.get(row.get('color'), AUTO.get(row.get('category')))
+
+
+def rules(row):
+    from recurrence_rules import year_step
+    rule = row.get('recurrence') or 'none'
+    if rule == 'none':
+        return []
     day = date.fromisoformat(row['event_date'])
+    if rule in ('daily','weekly','monthly'):
+        value = 'FREQ=' + rule.upper()
+        if rule == 'monthly' and day.day > 28:
+            value += f';BYMONTHDAY={day.day},-1;BYSETPOS=1'
+    elif year_step(rule):
+        value = 'FREQ=YEARLY'
+        if year_step(rule) > 1:
+            value += ';INTERVAL=' + str(year_step(rule))
+        if (day.month,day.day)==(2,29):
+            value += ';BYMONTH=2;BYMONTHDAY=-1'
+    else:
+        raise ValueError()
+    result = ['RRULE:'+value]
+    for skipped in sorted(set(row.get('skips',[]))):
+        stamp = date.fromisoformat(skipped).strftime('%Y%m%d')
+        if row.get('start_time') and not row.get('all_day'):
+            result.append('EXDATE;TZID=Europe/Paris:'+stamp+'T'+row['start_time'][:5].replace(':','')+'00')
+        else:
+            result.append('EXDATE;VALUE=DATE:'+stamp)
+    return result
+
+
+def read_rules(lines, day):
+    rule, skips = 'none', []
+    for line in lines:
+        prefix, _, value = line.partition(':')
+        if prefix.startswith('EXDATE'):
+            for stamp in value.split(','):
+                skips.append(str(datetime.strptime(stamp[:8],'%Y%m%d').date()))
+            continue
+        if prefix!='RRULE' or rule!='none':
+            raise ValueError()
+        options = dict(field.split('=',1) for field in value.split(';'))
+        freq = options.pop('FREQ').lower()
+        interval = int(options.pop('INTERVAL','1'))
+        options.pop('WKST',None)
+        if freq=='weekly' and options.get('BYDAY')==('MO','TU','WE','TH','FR','SA','SU')[day.weekday()]:
+            options.pop('BYDAY')
+        if freq=='monthly' and day.day>28 and options.get('BYMONTHDAY') in (f'{day.day},-1',f'-1,{day.day}') and options.get('BYSETPOS')=='1':
+            options.pop('BYMONTHDAY')
+            options.pop('BYSETPOS')
+        if freq=='yearly' and (day.month,day.day)==(2,29) and options=={'BYMONTH':'2','BYMONTHDAY':'-1'}:
+            options.clear()
+        if options or freq not in ('daily','weekly','monthly','yearly') or not 1<=interval<=50:
+            raise ValueError()
+        if interval!=1 and freq!='yearly':
+            raise ValueError()
+        rule = freq if interval==1 else 'years:'+str(interval)
+    if skips and rule=='none':
+        raise ValueError()
+    return rule, skips
+
+
+def local_fields(row):
+    row = dict(row)
+    day = date.fromisoformat(row['event_date'])
+    last = day + timedelta(days=row.get('span_days',0))
     start = {'date': str(day)}
-    end = {'date': str(day + timedelta(days=1))}
+    end = {'date': str(last + timedelta(days=1))}
     if row['start_time'] and not row['all_day']:
         begin = datetime.fromisoformat(str(day) + 'T' + row['start_time'])
-        finish = datetime.fromisoformat(str(day) + 'T' + row['end_time']) if row['end_time'] else begin + timedelta(hours=1)
+        finish = datetime.fromisoformat(str(last) + 'T' + row['end_time']) if row['end_time'] else begin + timedelta(hours=1,days=(last-day).days)
         if finish <= begin:
             raise ValueError()
         start = {'dateTime': begin.isoformat(), 'timeZone': ZONE}
         end = {'dateTime': finish.isoformat(), 'timeZone': ZONE}
-    return {'summary': row['title'], 'location': row['location'] or '', 'start': start, 'end': end}
+    result = {'summary': row['title'], 'location': row['location'] or '', 'start': start, 'end': end}
+    if color_id(row):
+        result['colorId'] = color_id(row)
+    if row.get('recurrence','none')!='none':
+        result['recurrence'] = rules(row)
+    return result
 
 
 def remote_fields(item):
-    if (item.get('recurrence') or item.get('recurringEventId') or item.get('attendees')
+    if (item.get('recurringEventId') or item.get('attendees')
             or item.get('eventType', 'default') != 'default' or not item.get('summary','').strip()):
         raise ValueError()
     start, end = item['start'], item['end']
     if 'date' in start:
         day = date.fromisoformat(start['date'])
-        if date.fromisoformat(end['date']) != day + timedelta(days=1):
-            raise ValueError()
+        last = date.fromisoformat(end['date'])-timedelta(days=1)
         begin = finish = None
     else:
         def paris(value):
             if value.get('timeZone', ZONE) != ZONE:
                 raise ValueError()
             dt = datetime.fromisoformat(value['dateTime'].replace('Z','+00:00'))
-            if dt.tzinfo:
-                if not value.get('timeZone'):
-                    from zoneinfo import ZoneInfo
-                    dt = dt.astimezone(ZoneInfo(ZONE))
-                dt = dt.replace(tzinfo=None)
-            return dt
+            if dt.tzinfo and not value.get('timeZone'):
+                dt = dt.astimezone()
+            return dt.replace(tzinfo=None)
         a, b = paris(start), paris(end)
-        if a >= b or a.second or b.second or (a.date() != b.date() and b-a != timedelta(hours=1)):
+        if a >= b or a.second or b.second:
             raise ValueError()
-        day, begin = a.date(), a.strftime('%H:%M')
-        finish = b.strftime('%H:%M') if b.date() == day else None
+        day, last = a.date(), b.date()
+        begin, finish = a.strftime('%H:%M'), b.strftime('%H:%M')
+    rule, skips = read_rules(item.get('recurrence') or [], day)
+    if last < day or (last-day).days>3660 or (last!=day and rule!='none'):
+        raise ValueError()
     return dict(title=item['summary'], location=item.get('location',''), event_date=str(day),
-                start_time=begin, end_time=finish, all_day=int(begin is None))
+                start_time=begin, end_time=finish, all_day=int(begin is None),
+                color=REVERSE.get(item.get('colorId'),'auto'),recurrence=rule,
+                span_days=(last-day).days,skips=skips)
 
 
 def signature(fields):
@@ -182,7 +259,20 @@ def synchronize(config, db):
         PRIMARY KEY(calendar,local_id), UNIQUE(calendar,google_id))''')
     db.commit()
     links = {r['local_id']:r for r in db.execute('SELECT * FROM google_event_links WHERE calendar=?',(calendar,))}
-    rows = {r['id']:r for r in db.execute('SELECT * FROM events')}
+    rows = {r['id']:dict(r) for r in db.execute('SELECT * FROM events')}
+    exceptions = {}
+    for action in db.execute("SELECT event_id,instance_date FROM event_instance_actions WHERE action IN ('hidden','postponed','cancelled')"):
+        exceptions.setdefault(action['event_id'],[]).append(action['instance_date'])
+    changed_instances = set()
+    for item in list(remote.values()):
+        parent = item.get('recurringEventId')
+        if parent and item.get('status')!='cancelled':
+            changed_instances.add(parent)
+        if parent in remote and item.get('status')=='cancelled' and item.get('originalStartTime'):
+            original = item['originalStartTime']
+            skipped = (original.get('date') or original.get('dateTime',''))[:10]
+            if skipped:
+                remote[parent].setdefault('recurrence',[]).append('EXDATE;VALUE=DATE:'+skipped.replace('-',''))
     known_ids = {link["google_id"] for link in links.values()}
     issues = []
     def remember(eid, gid, digest):
@@ -194,6 +284,9 @@ def synchronize(config, db):
         gid = link['google_id'] if link else 'a'+hashlib.sha256((calendar+':'+str(eid)).encode()).hexdigest()
         other = remote.pop(gid,None)
         endpoint = url + '/' + quote(gid,safe='')
+        if gid in changed_instances:
+            report((row or other or {}).get('title') or (other or {}).get('summary','Google'), 'occurrence modifiée sur Google, série préservée')
+            continue
         if not row:
             if other and other.get('status')!='cancelled':
                 try:
@@ -206,13 +299,16 @@ def synchronize(config, db):
             with db:
                 db.execute('DELETE FROM google_event_links WHERE calendar=? AND local_id=?',(calendar,eid))
             continue
-        if not link and not other and row['event_date'] < str(date.today()):
-            continue
-        if row['recurrence'] not in ('none','',None):
-            report(row['title'],'série à gérer dans L’Atelier')
-            continue
         try:
-            fields = local_fields(row)
+            skipped = exceptions.get(eid,[])
+            if row['recurrence']=='none' and row['event_date'] in skipped:
+                if other and other.get('status')!='cancelled' and link:
+                    if signature(local_fields(remote_fields(other)))==link['fingerprint']:
+                        request(endpoint,'DELETE',token=token,etag=other['etag'])
+                    else:
+                        report(row['title'],'rendez-vous masqué et modifié sur Google')
+                continue
+            fields = local_fields(dict(row,skips=skipped))
             digest = signature(fields)
             if not other and link:
                 report(row['title'],'absent de la réponse Google, conservé sur PC')
@@ -251,14 +347,22 @@ def synchronize(config, db):
                 request(url,'POST',dict(fields,id=gid),token)
             else:
                 incoming = remote_fields(other)
+                if set(incoming['skips']) != set(skipped) and not skipped:
+                    report(row['title'],'exception de série à vérifier dans Google Agenda')
+                    continue
                 remote_digest = signature(local_fields(incoming))
                 if remote_digest != digest:
                     if not link or (link['fingerprint'] not in (digest,remote_digest)):
                         report(row['title'],'modifié des deux côtés, harmonise les deux versions')
                         continue
                     if digest == link['fingerprint']:
+                        if set(incoming['skips'])!=set(skipped):
+                            report(row['title'],'exception de série à vérifier')
+                            continue
+                        if color_id(row)==other.get('colorId'):
+                            incoming['color'] = row['color']
                         if not row['end_time'] and incoming['start_time']:
-                            implicit = dict(incoming,end_time=None)
+                            implicit = dict(incoming,end_time=None,span_days=row["span_days"])
                             if signature(local_fields(implicit)) == remote_digest:
                                 incoming = implicit
                         with db:
@@ -267,36 +371,49 @@ def synchronize(config, db):
                             if not current or dict(current)!=dict(row):
                                 continue
                             db.execute('''UPDATE events SET title=:title,location=:location,event_date=:event_date,
-                                start_time=:start_time,end_time=:end_time,all_day=:all_day,updated_at=:stamp WHERE id=:eid''',
+                                start_time=:start_time,end_time=:end_time,all_day=:all_day,color=:color,recurrence=:recurrence,span_days=:span_days,updated_at=:stamp WHERE id=:eid''',
                                 dict(incoming,eid=eid,stamp=datetime.now().isoformat(timespec='seconds')))
                             remember(eid,gid,remote_digest)
                         continue
-                    request(endpoint,'PATCH',fields,token,other['etag'])
+                    patch = dict(fields)
+                    if 'recurrence' not in fields and other.get('recurrence'):
+                        patch['recurrence'] = []
+                    if 'colorId' not in fields and other.get('colorId'):
+                        patch['colorId'] = None
+                    request(endpoint,'PATCH',patch,token,other['etag'])
             with db:
                 remember(eid,gid,digest)
-        except (ValueError,KeyError):
+        except HTTPError as exc:
+            if exc.code not in (400,409,412,422):
+                raise
+            report(row['title'], 'Google a refusé la modification ('+str(exc.code)+'), à vérifier')
+        except (ValueError,KeyError,OverflowError):
             report(row['title'],'format ou invités non pris en charge')
     for gid,item in remote.items():
+        if gid in changed_instances:
+            report(item.get('summary','Google'),'série avec occurrence modifiée sur Google')
+            continue
         if item.get('status')=='cancelled' or item.get('recurringEventId'):
             continue
         try:
             fields = remote_fields(item)
-            if fields['event_date'] < str(date.today()):
+            if fields['skips']:
+                report(fields['title'],'série avec exceptions à vérifier sur Google')
                 continue
             digest = signature(local_fields(fields))
             with db:
                 db.execute('BEGIN IMMEDIATE')
                 matches = [r for r in db.execute('SELECT * FROM events WHERE event_date=? AND title=?',
-                           (fields['event_date'],fields['title'])) if r['recurrence']=='none' and signature(local_fields(r))==digest]
+                           (fields['event_date'],fields['title'])) if signature(local_fields(r))==digest]
                 if matches:
                     report(fields['title'],'doublon possible, vérifie les deux agendas')
                     continue
-                cursor = db.execute('''INSERT INTO events(title,location,event_date,start_time,end_time,all_day,created_at,updated_at)
-                    VALUES(:title,:location,:event_date,:start_time,:end_time,:all_day,:stamp,:stamp)''',
+                cursor = db.execute('''INSERT INTO events(title,location,event_date,start_time,end_time,all_day,color,recurrence,span_days,created_at,updated_at)
+                    VALUES(:title,:location,:event_date,:start_time,:end_time,:all_day,:color,:recurrence,:span_days,:stamp,:stamp)''',
                     dict(fields,stamp=datetime.now().isoformat(timespec='seconds')))
                 remember(cursor.lastrowid,gid,digest)
-        except (ValueError,KeyError):
-            report(item.get('summary','Google'),'série, invités ou format non pris en charge')
+        except (ValueError,KeyError,OverflowError):
+            report(item.get('summary','Google'),'règle complexe, invités ou format non pris en charge')
     status.update(message='Dernière vérification à '+datetime.now().strftime('%H:%M')+' · '+str(len(issues))+' à vérifier', issues=issues[:30])
 
 

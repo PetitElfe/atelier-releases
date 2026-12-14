@@ -49,7 +49,7 @@
       if (!selected || selected.size > 32000) throw Error();
       const data = JSON.parse(await selected.text()).installed;
       if (!data?.client_id || !data.client_secret) throw Error();
-      if (!confirm('Créer un agenda Google dédié et y envoyer les titres, dates, horaires et lieux des rendez-vous simples à venir ? Les modifications et suppressions seront synchronisées dans les deux sens.')) return;
+      if (!confirm('Créer un agenda Google dédié et y envoyer les titres, dates, horaires, lieux et couleurs des rendez-vous, historique et séries compris ? Les modifications et suppressions seront synchronisées dans les deux sens.')) return;
       await send('connect',{installed:{client_id:data.client_id,client_secret:data.client_secret}});
       file.value = '';
     } catch {

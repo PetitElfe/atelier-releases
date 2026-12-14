@@ -492,6 +492,8 @@ with conn() as c:
         c.execute("ALTER TABLE tasks ADD COLUMN objective_node_id INTEGER")
 
     event_cols = {r['name'] for r in c.execute('PRAGMA table_info(events)').fetchall()}
+    if 'span_days' not in event_cols:
+        c.execute('ALTER TABLE events ADD COLUMN span_days INTEGER NOT NULL DEFAULT 0')
     if 'travel_time' not in event_cols:
         c.execute("ALTER TABLE events ADD COLUMN travel_time TEXT DEFAULT ''")
     if 'color' not in event_cols:
@@ -790,10 +792,23 @@ def expand_events(rows, start_s, end_s):
         base = date.fromisoformat(e['event_date'])
         recur = e.get('recurrence') or 'none'
         if recur == 'none':
-            if start <= base <= end:
-                e['instance_date'] = e['event_date']
-                e['series_id'] = e['id']
-                out.append(e)
+            last = base + timedelta(days=e.get('span_days',0))
+            current = max(base,start)
+            while current <= min(last,end):
+                instance = dict(e,instance_date=current.isoformat(),series_id=e['id'])
+                if last!=base:
+                    instance['last_date'] = last.isoformat()
+                    instance['original_start'] = e['start_time']
+                    instance['original_end'] = e['end_time']
+                    if not e['all_day']:
+                        if current>base:
+                            instance['start_time']='00:00'
+                        if current<last:
+                            instance['end_time']='23:59'
+                        if current==last and e['end_time']=='00:00':
+                            break
+                out.append(instance)
+                current += timedelta(days=1)
             continue
         d = base
         # advance quickly enough for normal local use

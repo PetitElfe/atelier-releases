@@ -82,6 +82,9 @@ function wireEventDocumentEditor(event){
   });
 }
 function openEventModal(e=null,presetDate=null,presetTime=null,duplicate=false){
+  if(e?.span_days && e.last_date){
+    e={...e,instance_date:e.event_date,start_time:e.original_start??e.start_time,end_time:e.original_end??e.end_time};
+  }
   const editing=!!e&&!duplicate;
   const reminders=Array.isArray(e?.reminders)
     ? e.reminders
@@ -102,6 +105,7 @@ function openEventModal(e=null,presetDate=null,presetTime=null,duplicate=false){
   openModal(`<h2>${duplicate?'Dupliquer le rendez-vous':editing?'Modifier le rendez-vous':'Nouveau rendez-vous'}</h2><form id="eventForm" class="form-grid event-form-compact">
     <div class="field full"><label>Titre</label><input name="title" required value="${esc(e?.title||'')}"></div>
     <div class="field"><label>Date</label><input name="event_date" type="date" required value="${esc(e?.instance_date||e?.event_date||presetDate||ymd(state.cursor))}"></div>
+    <div class="field"><label>Dernier jour (facultatif)</label><input name="last_date" type="date" value="${esc(e?.last_date||'')}"></div>
     <div class="field"><label>Catégorie</label><select name="category"><option value="general">Général</option><option value="medical">Médical</option><option value="important">Important / deadline</option></select></div>
     <div class="field"><label>Couleur</label><select name="color"><option value="auto">Automatique (catégorie)</option><option value="sage">Vert sauge</option><option value="mauve">Mauve pastel</option><option value="gold">Doré doux</option><option value="red">Rouge pastel</option><option value="pink">Rose poudré</option><option value="blue">Bleu grisé</option><option value="peach">Pêche</option><option value="cream">Jaune crème</option><option value="deep-blue">Bleu ardoise pastel</option><option value="deep-green">Vert forêt doux</option></select></div>
     <div class="field"><label>Début</label><input name="start_time" type="time" value="${esc(e?.start_time||presetTime||'')}"></div>

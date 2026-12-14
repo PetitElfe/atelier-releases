@@ -25,11 +25,11 @@
     },
     {
       "path": "app_part1.py",
-      "sha256": "68369e5cab490def69bfe8848fcf5510e02d8a6ea2a83cb03d160e95d10defd6"
+      "sha256": "12984df814dde0ee9fb0385a1e9dfab76ed511468aef96051a6edeb921b275e6"
     },
     {
       "path": "app_part2.py",
-      "sha256": "bff16613ca81d447fb14617bac7b690a74a04a665796b932a9211d7f03f41936"
+      "sha256": "34b1f561183f7ef74135f37bc250c45be87d5f39e0b9e10b929e0aa9949021fd"
     },
     {
       "path": "app_part3.py",
@@ -93,7 +93,7 @@
     },
     {
       "path": "public/app_part3.js",
-      "sha256": "0b2bcf0b62a65fea3082c87ae46f85917f4f104ab576e6136f813928ef0e25d7"
+      "sha256": "fae398ba882e6a3b2c7ea1b7bb59c79199c335d0cfe5a6c9ea7b0e176adde5c7"
     },
     {
       "path": "public/big_refonte.css",
@@ -161,7 +161,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "dc35862f3fb70a05476803ff12adcea8ed1df511b26994a83ac8a8f8b6522c31"
+      "sha256": "e27d4ef3a096360c8a14153de1c1c36fe2694629c7fe32d0e130e9c9ef04c227"
     },
     {
       "path": "public/interface_reference.css",
@@ -525,13 +525,13 @@
     },
     {
       "path": "public/google_agenda.js",
-      "sha256": "0d1e53468845e30728f91dbda4ea52fa027a8311a7e3f60087874495d87f4227"
+      "sha256": "5cac9266f4ac230f7490c35a8e9f2279072f5e24a9afc410fc94cde3460e220e"
     },
     {
       "path": "google_agenda.py",
-      "sha256": "c0ff9ea2338a59ecbda5ee055132b37df552c6f00d294e901b9833f7237a790f"
+      "sha256": "42319ca7076c354293eeda415a6d5053c986b2a485675d0d301f86fc8dc12912"
     }
   ],
-  "notes": "Google Agenda facultatif dans Paramètres. Synchronisation aller-retour des rendez-vous simples dans un agenda dédié après autorisation.",
-  "build_sequence": 2026121402
+  "notes": "Google Agenda : historique, séries simples, jours exclus, couleurs et rendez-vous sur plusieurs jours. Protection des exceptions Google.",
+  "build_sequence": 2026121403
 }

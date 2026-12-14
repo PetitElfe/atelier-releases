@@ -1,3 +1,15 @@
+def event_span(values):
+    start = date.fromisoformat(values['event_date'])
+    if 'last_date' in values:
+        last = date.fromisoformat(values.get('last_date') or values['event_date'])
+        span = (last-start).days
+    else:
+        span = int(values.get('span_days',0))
+    if not 0 <= span <= 3660 or (span and values.get('recurrence','none')!='none'):
+        raise ValueError()
+    return span
+
+
 import tracker_schedule
 import health_vault
 
@@ -1359,9 +1371,15 @@ class Handler(BaseHTTPRequestHandler):
                     body.get('contact',''), body.get('travel_time',''), body.get('url',''), body.get('status','planned'), body.get('recurrence','none'),
                     1 if body.get('show_in_month', True) else 0, ts, ts)
                 if not vals[0] or not vals[1]: return self._json({'error':'title and event_date required'},400)
+                try:
+                    span = event_span(body)
+                except (TypeError,ValueError):
+                    return self._json({'error':'Vérifie les dates de début et de fin. Les séries se créent sur un seul jour.'},400)
                 cur=c.execute('''INSERT INTO events(title,event_date,start_time,end_time,all_day,category,color,location,notes,contact,travel_time,url,status,recurrence,show_in_month,created_at,updated_at)
                                  VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',vals)
                 eid=cur.lastrowid
+                if span:
+                    c.execute('UPDATE events SET span_days=? WHERE id=?',(span,eid))
                 for ra in body.get('reminders',[]) or []:
                     if isinstance(ra, str): ra = {'remind_at': ra, 'title': ''}
                     when = (ra or {}).get('remind_at')
@@ -2210,6 +2228,10 @@ class Handler(BaseHTTPRequestHandler):
                 d=dict(old); d.update(body)
                 from recurrence_rules import supported
                 if not supported(d.get('recurrence','none')):return self._json({'error':'Récurrence invalide.'},400)
+                try:
+                    span = event_span(d)
+                except (TypeError,ValueError):
+                    return self._json({'error':'Vérifie les dates de début et de fin. Les séries se créent sur un seul jour.'},400)
                 # Déplacer la date ou l'heure d'un rendez-vous déplace aussi ses
                 # rappels existants du même intervalle, sauf si le formulaire
                 # fournit explicitement une nouvelle liste de rappels.
@@ -2224,6 +2246,7 @@ class Handler(BaseHTTPRequestHandler):
                         return self._json({'error':'Date ou heure du rendez-vous invalide.'},400)
                 c.execute('''UPDATE events SET title=?,event_date=?,start_time=?,end_time=?,all_day=?,category=?,color=?,location=?,notes=?,contact=?,travel_time=?,url=?,status=?,recurrence=?,show_in_month=?,updated_at=? WHERE id=?''',
                           (d['title'],d['event_date'],d.get('start_time') or None,d.get('end_time') or None,1 if d.get('all_day') else 0,d.get('category','general'),d.get('color','auto'),d.get('location',''),d.get('notes',''),d.get('contact',''),d.get('travel_time',''),d.get('url',''),d.get('status','planned'),d.get('recurrence','none'),1 if d.get('show_in_month',1) else 0,ts,eid))
+                c.execute("UPDATE events SET span_days=? WHERE id=?",(span,eid))
                 if reminder_delta:
                     pending=c.execute("SELECT * FROM reminders WHERE entity_type='event' AND entity_id=? AND status!='done'",(eid,)).fetchall()
                     for reminder in pending:
