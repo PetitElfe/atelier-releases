@@ -135,23 +135,8 @@
  nav.setAttribute('aria-label','Rubriques des paramètres');
  const body=document.createElement('div');body.className='atelier-settings-content';
  grid.parentNode.insertBefore(wrap,grid);wrap.append(nav,body);body.append(grid);
- const cards=[...grid.querySelectorAll(':scope > .settings-card')];
- const labels={settingsUpdatesCard:'Mises à jour'};
- const prefsKey='atelier-settings-section';
- const choose=card=>{
-   if(!card)return;
-   for(const c of cards)c.hidden=(c!==card);
-   for(const btn of nav.querySelectorAll('button')){const yes=btn.dataset.target===card.id;btn.classList.toggle('active',yes);btn.setAttribute('aria-current',yes?'page':'false')}
-   try{localStorage.setItem(prefsKey,card.id)}catch(_){}
- };
- cards.forEach((card,index)=>{
-   if(!card.id)card.id='atelierSettingsSection'+index;
-   const title=labels[card.id]||card.querySelector('h3')?.textContent?.trim()||'Réglages';
-   const btn=document.createElement('button');btn.type='button';btn.textContent=title;btn.dataset.target=card.id;
-   btn.onclick=()=>choose(card);nav.append(btn);
- });
- let selected=null;try{selected=localStorage.getItem(prefsKey)}catch(_){}
- choose(cards.find(c=>c.id===selected)||cards[0]);
+ // Late modules append cards, so build the navigation after their initialization.
+ window.atelierSettingsLayout={nav,grid};
 })();
 /* Canvas indépendant pour la To-do et tous les tableaux Trackers :
    positions X/Y libres, pas de réordonnancement forcé, aucune perte des données. */

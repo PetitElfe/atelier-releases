@@ -49,6 +49,7 @@
       <aside id="atelierUpdateProgress" role="status" hidden></aside>
       <button id="quickPostitsHeader" class="icon-button secondary" type="button" title="Nouveau Post-it sur le Bureau" aria-label="Nouveau Post-it sur le Bureau"><svg class="top-ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l5 5v12H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M15 3v5h5M8 12h8M8 16h6"/></svg></button>
       <button id="quickAddHomeModule" class="icon-button secondary" type="button" title="Ajouter un module à l’accueil" aria-label="Ajouter un module à l’accueil"><svg class="top-ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button id="everydayOpen" type="button" class="icon-button secondary" aria-label="Recherche et journée légère" title="Rechercher ou alléger ma journée · Ctrl + K"><svg class="top-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M15 15L21 21"/></svg></button>
       <button id="settingsBtn" class="icon-button secondary" type="button" title="Paramètres" aria-label="Paramètres"><svg class="top-ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.4 2h3.2l.55 2.1 1.45.6 1.9-1.1 2.3 2.3-1.1 1.9.6 1.45L21.4 9.8v3.4l-2.1.55-.6 1.45 1.1 1.9-2.3 2.3-1.9-1.1-1.45.6-.55 2.1h-3.2l-.55-2.1-1.45-.6-1.9 1.1-2.3-2.3 1.1-1.9-.6-1.45L2.6 13.2V9.8l2.1-.55.6-1.45-1.1-1.9 2.3-2.3 1.9 1.1 1.45-.6L10.4 2Z"/><circle cx="12" cy="11.5" r="3"/></svg><span id="settingsUpdateDot" class="atelier-update-dot hidden" aria-hidden="true"></span></button>
       <button id="globalLayoutEdit" class="secondary" type="button" aria-label="Modifier la disposition des modules" title="Modifier la disposition des modules" aria-pressed="false"><svg class="top-ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 20 4.5-1 11-11a2.1 2.1 0 0 0-3-3l-11 11L4 20zM14.5 6.5l3 3"/></svg><span class="top-action-label">Modifier</span></button>
       <button id="globalLayoutReset" class="secondary hidden" type="button">Réinitialiser</button>
@@ -117,7 +118,7 @@
             <div class="journal-title-row">
               <button id="openTasksFromHome" class="journal-heading journal-heading-button home-heading-button" type="button" title="Ouvrir Tâches">À faire aujourd’hui</button>
             </div>
-            <div id="homeTodayTasks" class="journal-task-list"></div>
+            <div id="dailyTaskLinks"></div><div id="homeTodayTasks" class="journal-task-list"></div>
           </div>
           </div>
           <div class="journal-secondary-content"><div class="journal-heading">Mes démarches</div><div id="journalAdminSummary"></div></div>
@@ -203,7 +204,7 @@
     </section>
 
     <section id="tasksView" class="view">
-      <div class="panel-head"><div><h2>Tâches</h2><p id="taskSummary" class="muted" aria-live="polite"></p></div><div class="atelier-inline-actions"><label for="taskFilter">Afficher</label><select id="taskFilter"><option value="all">Toutes</option><option value="active">À faire</option><option value="done">Terminées</option></select><button id="addTask" class="primary">+ Ajouter une tâche</button></div></div>
+      <div class="panel-head"><div><h2>Tâches</h2><p id="taskSummary" class="muted" aria-live="polite"></p></div><div class="atelier-inline-actions"><label for="taskFilter">Afficher</label><select id="taskFilter"><option value="all">Toutes</option><option value="active">À faire</option><option value="done">Terminées</option><option value="today">Aujourd’hui et retards</option><option value="undated">Sans date</option><option value="archived">Archives</option></select><button id="addTask" class="primary">+ Ajouter une tâche</button></div></div>
       <div id="taskList" class="task-list"></div>
     </section>
 
@@ -530,7 +531,7 @@
               (édition TEST uniquement ; le compagnon de Post-it doit être actif près de l’horloge).
               Le raccourci clavier Ctrl+Shift+Espace reste disponible.</p>
             <details id="settingsDesktopPostitArchives" class="postit-settings-archives">
-              <summary>▸ Mes Post-it archivés <span id="settingsDesktopPostitArchiveCount">(0)</span></summary>
+              <summary>▸ Post-it archivés et corbeille <span id="settingsDesktopPostitArchiveCount">(0)</span></summary>
               <p class="muted">Les Post-it restent sur le Bureau Windows. Leur texte, couleur, sauts de ligne et emplacement sont conservés lors de l’archivage.</p>
               <div id="settingsDesktopPostitArchiveList" class="postit-archive-list" aria-live="polite"></div>
             </details>
@@ -610,6 +611,7 @@
             </div>
           </section>
           <section class="settings-card" id="settingsSafetyCard">
+            <p class="muted">La copie contient des données personnelles. Les documents liés hors du dossier de données et les brouillons mentaux non chiffrés restent sur cet appareil.</p>
             <div class="settings-card-title"><span class="settings-card-icon" aria-hidden="true">↺</span><div><h3>Sauvegardes et diagnostic</h3><p>Conserver une copie complète et récupérer ses données.</p></div></div>
             <p>Une copie automatique est créée au démarrage. La première copie complète est conservée ; les copies récentes et une copie par jour sur 30 jours sont gardées.</p>
             <div class="safety-actions"><button id="safetyExport" type="button">Exporter toutes mes données</button><button id="safetySnapshot" type="button">Sauvegarder maintenant</button><button id="safetyChoose" type="button">Vérifier une sauvegarde à restaurer</button><input hidden type="file" accept="application/json,.json" id="safetyFile"></div>
@@ -738,5 +740,7 @@
 <link rel="stylesheet" href="/workspace_coherence.css"><script src="/workspace_coherence.js"></script>
 <link rel="stylesheet" href="/life_companion.css"><script src="/life_companion.js"></script>
 <script src="/google_agenda.js"></script>
+<link rel="stylesheet" href="/everyday.css">
+<script src="/everyday.js"></script>
 </body>
 </html>

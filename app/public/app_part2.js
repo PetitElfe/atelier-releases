@@ -397,7 +397,8 @@ function renderTasks(){
   const done=state.tasks.filter(t=>t.completed).length;
   if(summary)summary.textContent=(state.tasks.length-done)+' à faire · '+done+' terminée'+(done>1?'s':'');
   root.innerHTML='';
-  const visible=state.tasks.filter(t=>filter?.value==='active'?!t.completed:filter?.value==='done'?!!t.completed:true);
+  if(filter?.value==='archived'){window.atelierEveryday.archives(root);return}
+  const visible=state.tasks.filter(t=>filter?.value==='undated'?!t.completed&&!t.due_date:filter?.value==='today'?window.atelierEveryday.due(t):filter?.value==='active'?!t.completed:filter?.value==='done'?!!t.completed:true);
   if(!visible.length){root.innerHTML='<div class="empty">'+(state.tasks.length?'Aucune tâche dans ce filtre.':'Le petit carnet est vide pour le moment.')+'</div>';return}
   const sorted=[...visible].sort((a,b)=>a.completed-b.completed || b.important-a.important || (a.order_index-b.order_index));
   sorted.forEach(t=>{
@@ -405,7 +406,7 @@ function renderTasks(){
     row.innerHTML=`<input type="checkbox" ${t.completed?'checked':''} aria-label="Terminer"><div><div class="task-title">${t.action_state==='doing'?'◐ ':''}${t.important?'👺 ':''}${esc(t.title)}</div><div class="task-meta">${t.due_date?esc(fmtFrenchDate(parseYMD(t.due_date))):'Sans date'}${!t.completed&&t.due_date&&t.due_date<ymd(new Date())?' · En retard':''}${t.due_time?' · '+fmtTime(t.due_time):''}${t.objective_title?' · 🎯 '+esc(t.objective_title):''}</div></div><div class="task-actions"><button class="edit">Modifier</button><button class="up">↑</button><button class="down">↓</button><button class="archive">Archiver</button></div>`;
     row.querySelector('input').addEventListener('change',async e=>{await api(`/api/tasks/${t.id}`,{method:'PUT',body:JSON.stringify({completed:e.target.checked})});await refresh()});
     row.querySelector('.edit').addEventListener('click',()=>openTaskModal(t));
-    row.querySelector('.archive').addEventListener('click',async()=>{await api(`/api/tasks/${t.id}`,{method:'PUT',body:JSON.stringify({archived:true})});await refresh()});
+    row.querySelector('.archive').addEventListener('click',async()=>{await api(`/api/tasks/${t.id}`,{method:'PUT',body:JSON.stringify({archived:true})});await refresh();window.atelierEveryday.undoTask(t)});
     row.querySelector('.up').addEventListener('click',()=>moveTask(t,-1)); row.querySelector('.down').addEventListener('click',()=>moveTask(t,1)); root.appendChild(row);
   });
 }
@@ -673,7 +674,7 @@ function renderKitchen(){
   const foodSummary=$('#foodSummary');
   if(foodSummary)foodSummary.textContent=state.foods.length?state.foods.length+' aliment'+(state.foods.length>1?'s':'')+(watch?' · '+watch+' date'+(watch>1?'s':'')+' à surveiller':''):'Aucun aliment enregistré.';
   foods.innerHTML='';
-  if(!state.foods.length) foods.innerHTML='<div class="kitchen-empty">Aucun aliment enregistré.</div>';
+  if(!state.foods.length&&!foodSummary) foods.innerHTML='<div class="kitchen-empty">Aucun aliment enregistré.</div>';
   state.foods.forEach(item=>{
     const row=document.createElement('div'); row.className='kitchen-row food-row'+(item.expiry_mode==='pending'?' date-pending':'');
     const urgent=item.expiry_mode==='date' && item.expiry_date && Math.round((parseYMD(item.expiry_date)-parseYMD(ymd(new Date())))/86400000)<=3;
@@ -1735,6 +1736,7 @@ function renderLibraryNotebookContent(domain){
   if(!librarySelectedNotebookId||!pageList||!pages)return;
   const notebook=libraryNotebookById(librarySelectedNotebookId);
   if(!notebook){librarySelectedNotebookId=null;librarySelectedPageId=null;renderLibraryDomain();return}
+  if(librarySelectedPageId)try{localStorage.setItem('atelierResumePage',JSON.stringify({domain:Number(domain.id),book:Number(notebook.id),page:Number(librarySelectedPageId)}))}catch{}
   $('#libraryNotebookTitle').textContent=notebook.title;
   pageList.innerHTML='';
   (notebook.entries||[]).forEach(entry=>{
@@ -2554,6 +2556,7 @@ function renderLibraryNotebookContent(domain){
   if(!librarySelectedNotebookId||!pageList||!pages)return;
   const notebook=libraryNotebookById(librarySelectedNotebookId);
   if(!notebook){librarySelectedNotebookId=null;librarySelectedPageId=null;renderLibraryDomain();return}
+  if(librarySelectedPageId)try{localStorage.setItem('atelierResumePage',JSON.stringify({domain:Number(domain.id),book:Number(notebook.id),page:Number(librarySelectedPageId)}))}catch{}
   $('#libraryNotebookTitle').textContent=notebook.title;pageList.innerHTML='';
   (notebook.entries||[]).forEach(entry=>{
     const b=document.createElement('button');b.type='button';b.className='library-page-list-item'+(Number(entry.id)===Number(librarySelectedPageId)?' active':'')+(entry.done?' is-done':'');
@@ -3290,6 +3293,7 @@ function renderLibraryNotebookContent(domain){
   if(!librarySelectedNotebookId||!pageList||!pages)return;
   const notebook=libraryNotebookById(librarySelectedNotebookId);
   if(!notebook){librarySelectedNotebookId=null;librarySelectedPageId=null;libraryLeaveExpanded();renderLibraryDomain();return}
+  if(librarySelectedPageId)try{localStorage.setItem('atelierResumePage',JSON.stringify({domain:Number(domain.id),book:Number(notebook.id),page:Number(librarySelectedPageId)}))}catch{}
   $('#libraryNotebookTitle').textContent=notebook.title;pageList.innerHTML='';
   (notebook.entries||[]).forEach((entry,index)=>{
     const b=document.createElement('button');

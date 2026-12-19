@@ -614,6 +614,7 @@ with conn() as c:
         c.execute('ALTER TABLE admin_documents ADD COLUMN archived INTEGER NOT NULL DEFAULT 0')
     c.execute('CREATE INDEX IF NOT EXISTS idx_admin_archive ON admin_documents(archived,status,due_date)')
     c.execute('CREATE INDEX IF NOT EXISTS idx_admin_event_link ON admin_documents(event_id)')
+    c.execute("CREATE TABLE IF NOT EXISTS capture_task_links(capture_id INTEGER PRIMARY KEY REFERENCES quick_captures(id) ON DELETE CASCADE, task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE)")
     c.execute(f'PRAGMA user_version = {SCHEMA_VERSION}')
     c.commit()
 

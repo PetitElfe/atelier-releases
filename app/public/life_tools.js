@@ -148,6 +148,7 @@ function renderHomeDailyTrackers(){
     check.addEventListener(item.mode==='number'?'click':'change',edit);
     root.append(row);
   }
+  window.atelierEveryday?.habits(root,day);
   root.scrollTop=oldScroll;
 }
 $('#openDailyTrackers')?.addEventListener('click',()=>showView('trackers'));
@@ -885,6 +886,14 @@ function renderLifeCaptures(){
     if(item.destination==='tracker'){
       actions.append(lifeButton('Ouvrir mes Trackers',()=>showView('trackers'),'secondary'));
     }
+    actions.append(lifeButton(item.task_id?'Retrouver la tâche':'Transformer en tâche',async()=>{
+      try{
+        const id=item.task_id||(await api('/api/captures/to-task',{method:'POST',body:JSON.stringify({capture_id:item.id})})).id;
+        await refresh();await loadLifeTools();
+        const task=state.tasks.find(t=>t.id===id);
+        if(task)openTaskModal(task);else window.atelierEveryday.tasks('archived');
+      }catch(error){showUiError(error,'Capture rapide')}
+    },'secondary'));
     card.append(head,content);
     if(help)card.append(help);
     if(actions.childElementCount)card.append(actions);

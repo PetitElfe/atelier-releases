@@ -385,6 +385,7 @@ def _run_gui(on_ready=None):
     root.withdraw()
     initial_ids=({int(i) for i in sys.argv[sys.argv.index('--notes')+1].split(',') if i} if '--notes' in sys.argv else {int(sys.argv[sys.argv.index('--note')+1])} if '--note' in sys.argv else set() if '--background' in sys.argv else None)
     closed = {n['id'] for n in note_rows() if initial_ids is not None and n['id'] not in initial_ids}
+    first_note=next(iter(initial_ids),None) if '--note' in sys.argv else None
     windows = {}
     wake_value = WAKE.read_text(encoding="ascii") if WAKE.exists() else ""
     tray = None
@@ -493,13 +494,15 @@ def _run_gui(on_ready=None):
             self.palette.pack_forget()
             self.delete_button.pack_forget()
             self.menu.add_separator()
+            self.pinned=tk.BooleanVar(value=False)
+            self.menu.add_checkbutton(label="Toujours devant pendant cette session",variable=self.pinned,command=self._pin)
             self.menu.add_command(label="Archiver ce Post-it", command=self._archive)
-            self.menu.add_command(label="Supprimer définitivement…", command=self._delete)
+            self.menu.add_command(label="Mettre à la corbeille…", command=self._delete)
             self.menu.add_command(label="✓ OK · Enregistrer et fermer", command=self._close)
             self.menu_button = tk.Button(self.header, text="···", relief="flat",
                                          font=("Segoe UI", 14, "bold"), bg=paper, fg=ink,
                                          padx=9, pady=3, cursor="hand2", command=self._open_menu)
-            self.close_button=tk.Button(self.header,text="×",relief="flat",font=("Segoe UI",14),bg=paper,fg=ink,padx=8,pady=3,cursor="hand2",command=self._delete)
+            self.close_button=tk.Button(self.header,text="×",relief="flat",font=("Segoe UI",14),bg=paper,fg=ink,padx=8,pady=3,cursor="hand2",command=self._close)
             self.close_button.pack(side="right")
             self.menu_button.pack(side="right")
             self.window.bind("<Button-3>", self._menu)
@@ -513,7 +516,7 @@ def _run_gui(on_ready=None):
             self.body.bind("<KP_Enter>", self._insert_newline)
             self.body.edit_modified(False)
             self.window.bind("<Configure>", self._geometry_changed)
-            self.window.protocol("WM_DELETE_WINDOW", self._delete)
+            self.window.protocol("WM_DELETE_WINDOW", self._close)
             self.window.bind('<Alt-F4>', lambda _: (self._close(), 'break')[1])
             self.window.update_idletasks()
             self.paper=PaperBackdrop(self.window,self._native_geometry,lambda:root.after_idle(self._save_geometry),self._paper_menu,lambda:self.locked)
@@ -580,17 +583,19 @@ def _run_gui(on_ready=None):
             except (sqlite3.Error,OSError,ValueError) as error:messagebox.showerror('Post-it',str(error),parent=self.window)
             self.last_shaped_size=None;root.after_idle(self._apply_shape)
 
-        def present(self):
+        def _pin(self):
+            self.window.attributes('-topmost',self.pinned.get())
+
+        def present(self, explicit=True):
             self.window.deiconify()
-            if self.paper:self.last_shaped_size=None;self._apply_shape();self.paper.raise_briefly()
-            # A tool window can otherwise open behind the foreground WebView.
-            # Raise it for this explicit request, then restore ordinary stacking.
-            self.window.attributes('-topmost',True)
-            self.window.lift()
-            self.window.focus_force()
-            def release():
-                if self.window.winfo_exists():self.window.attributes('-topmost',False)
-            root.after(220,release)
+            if self.paper:
+                self.last_shaped_size=None
+                self._apply_shape()
+            # A background refresh must never request the keyboard or topmost status.
+            if explicit:
+                self.window.lift()
+            elif not self.pinned.get():
+                self.window.lower()
 
         def _open_menu(self):
             try:
@@ -868,32 +873,17 @@ def _run_gui(on_ready=None):
             self._close()
 
         def _delete(self):
-            if _update_in_progress():
-                self.hint.config(text="● Attends la fin de la mise à jour")
-                return
-            if not messagebox.askyesno(
-                "Supprimer définitivement ?",
-                "Supprimer définitivement « " + self.title.get().strip() +
-                " » ?\n\nCette action est irréversible. "
-                "Pour conserver la note, utilise plutôt « Archiver ».",
-                icon="warning", parent=self.window):
-                return
+            if _update_in_progress():return
+            if not messagebox.askyesno("Corbeille", "Mettre ce Post-it à la corbeille ? Tu pourras le retrouver dans les paramètres des Post-it.",parent=self.window):return
+            if not self._save() or self.dirty:return
             try:
-                if not delete_note(self.note["id"]):
-                    raise ValueError("Cette note n'existe plus.")
-            except (sqlite3.Error,OSError,ValueError) as exc:
-                messagebox.showerror("Suppression impossible",str(exc),parent=self.window)
+                with _db() as c:
+                    c.execute("UPDATE home_postits SET archived=2 WHERE id=? AND archived=0",(self.note["id"],))
+                    c.commit()
+            except (sqlite3.Error,OSError) as exc:
+                messagebox.showerror("Corbeille indisponible",str(exc),parent=self.window)
                 return
-            self.dirty=False
-            if self.pending:
-                root.after_cancel(self.pending)
-                self.pending=None
-            if self.geo_pending:
-                root.after_cancel(self.geo_pending)
-                self.geo_pending=None
-            closed.add(self.note["id"])
-            windows.pop(self.note["id"],None)
-            self.window.destroy()
+            self._close()
 
         def _close(self):
             if self.pending and self.window.winfo_exists():
@@ -1000,7 +990,7 @@ def _run_gui(on_ready=None):
         except OSError as exc:print('Post-it display confirmation:',str(exc),flush=True)
 
     def sync():
-        nonlocal wake_value,restart_requested
+        nonlocal wake_value,restart_requested,first_note
         if _update_in_progress():
             root.after(1700, sync)
             return
@@ -1015,6 +1005,8 @@ def _run_gui(on_ready=None):
         except (ImportError,OSError,RuntimeError):pass
         try:
             current_wake = WAKE.read_text(encoding="ascii") if WAKE.exists() else ""
+            targets=set()
+            request={}
             if current_wake != wake_value:
                 try:request=json.loads(current_wake)
                 except ValueError:request={}
@@ -1041,7 +1033,8 @@ def _run_gui(on_ready=None):
                     windows[note["id"]].refresh(note)
                 elif note["id"] not in closed:
                     windows[note["id"]] = NoteWindow(note, i)
-                    windows[note["id"]].present()
+                    windows[note["id"]].present(explicit=bool(request.get('show_all') or note["id"] in targets or note["id"]==first_note))
+            first_note=None
             root.after_idle(publish_runtime)
         except (OSError, sqlite3.Error) as exc:
             print("Post-it sync error:", str(exc), flush=True)

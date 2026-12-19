@@ -10,6 +10,7 @@
   const issues = card.querySelector('ul');
   const renew = card.querySelector('[data-action=reauthorize]');
   renew.onclick = () => send('reauthorize');
+  const previous=document.createElement('p');previous.className='muted';message.after(previous);
   let active = false;
   let polling = false;
   async function send(action, body = {}) {
@@ -21,8 +22,9 @@
         body:JSON.stringify(body),cache:'no-store'
       });
       const result = await response.json();
+      if (response.status===404) { setup.hidden=true;message.textContent='La connexion à Google Agenda nécessite la version Windows TEST.';return }
       if (!response.ok) throw Error(result.error);
-      card.hidden = false;
+      // Panel visibility belongs to the settings navigator.
       active = result.enabled;
       setup.hidden = result.connected;
       sync.hidden = !active;
@@ -31,6 +33,8 @@
       toggle.textContent = active ? 'Mettre en pause' : 'Reprendre';
       connect.disabled = sync.disabled = toggle.disabled = result.busy;
       message.textContent = result.message;
+      previous.textContent=result.last_complete?'Dernier passage sans conflit · '+new Date(result.last_complete).toLocaleString('fr-FR'):'';
+      if(result.pending)previous.textContent+=' · Modifications en attente';
       issues.replaceChildren();
       for (const text of result.issues) {
         const li = document.createElement('li');

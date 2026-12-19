@@ -479,6 +479,7 @@ def synchronize(config, db):
                 remember(cursor.lastrowid,gid,digest)
         except (ValueError,KeyError,OverflowError):
             report(item.get('summary','Google'),'règle complexe, invités ou format non pris en charge')
+    if not issues:status['last_complete']=datetime.now().astimezone().isoformat(timespec='seconds')
     status.update(message='Dernière vérification à '+datetime.now().strftime('%H:%M')+' · '+str(len(issues))+' à vérifier', issues=issues[:30])
 
 
@@ -560,6 +561,6 @@ def handle(handler, action):
             wake.set()
         elif action!='status':
             raise ValueError()
-        return handler._json(dict(status, connected=bool(config), enabled=bool(config.get('enabled'))))
+        return handler._json(dict(status, pending=wake.is_set(), connected=bool(config), enabled=bool(config.get('enabled'))))
     except Exception:
         return handler._json({'error':'Vérifie le fichier JSON OAuth de type Application de bureau et le compte Windows.'},400)

@@ -447,6 +447,7 @@ function showView(view){
   if(['trackers','admin','captures'].includes(view)&&typeof loadLifeTools==='function')loadLifeTools();
   document.body.classList.toggle('home-active',view==='home');
   if(view==='calendar') applyCalendarMode();
+  if(view==='home')reflowHomeCanvasViewport();
   if(view==='organisation'||view==='calendar') refreshOrganisation();
   syncGlobalLayoutEditing();
   // Ne pas reconstruire un éditeur à partir d'un état ancien pendant le changement d'onglet.
@@ -917,7 +918,7 @@ $('#settingsExportBrowserData').onclick=()=>{
     const settings={};
     for(let i=0;i<localStorage.length;i++){
       const key=localStorage.key(i);
-      if(/^atelier/i.test(key))settings[key]=localStorage.getItem(key);
+      if(/^atelier/i.test(key)&&!/^atelier-mental-(drafts-v1|ancienne-copie)/.test(key))settings[key]=localStorage.getItem(key);
     }
     const backup={format:'atelier-browser-backup-v1',origin:location.origin,exported_at:new Date().toISOString(),settings};
     const data=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
@@ -1452,6 +1453,15 @@ function requestHomeCanvasMeasure(){
   requestAnimationFrame(()=>{
     homeCanvasMeasurePending=false;
     if(!homeCanvas||state.view!=='home')return;
+    // If the viewport clamps a card onto the book, move only its displayed
+    // rectangle. Never rewrite a position the user chose in the editor.
+    const daily=$('#homeDailyTrackersWidget'),book=$('#journalBook');
+    if(!globalLayoutEditing&&daily&&book){
+      const a=daily.getBoundingClientRect(),b=book.getBoundingClientRect();
+      if(a.width&&b.width&&a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top){
+        daily.style.top=(daily.offsetTop+Math.ceil((b.bottom-a.top+14)/layoutUiScale()))+'px';
+      }
+    }
     const frame=homeCanvas.getBoundingClientRect();
     let bottom=0;
     for(const item of globalLayoutItems.filter(isHomeCanvasItem)){
@@ -1553,6 +1563,18 @@ function activateHomeCanvas(){
   home.classList.add('home-free-ready');
   items.forEach(item=>applyGlobalLayout(item,readGlobalLayout(item)));
   applyTodoTopRightReferenceOnce(items);
+  const freshDaily=measurements.find(m=>m.item.id==='homeDailyTrackersWidget');
+  if(freshDaily&&!freshDaily.persisted){
+    const target=freshDaily.item, a=target.el.getBoundingClientRect(), b=journal.getBoundingClientRect();
+    if(a.width&&b.width&&a.right>b.left&&a.left<b.right&&a.top<b.bottom&&a.bottom>b.top){
+      const layout=readGlobalLayout(target);
+      const room=Math.floor((b.left-a.left-12)/layoutUiScale());
+      if(room>=200)layout.width=room;
+      else layout.y+=Math.ceil((b.bottom-a.top+14)/layoutUiScale());
+      localStorage.setItem(homeCanvasStorageKey(target),JSON.stringify(layout));
+      applyGlobalLayout(target,layout);
+    }
+  }
   if(typeof ResizeObserver==='function'){
     const observer=new ResizeObserver(()=>{
       requestHomeCanvasMeasure();
@@ -2103,6 +2125,8 @@ async function refreshOrganisation(){
   try{
     const [habits,periods,tracking]=await Promise.all([api('/api/habits'),api('/api/cycle-periods'),api('/api/cycle-tracking')]);
     if(serial!==organisationRefreshSerial)return;
+    state.routines=habits;
+    if(typeof renderHomeDailyTrackers==='function')renderHomeDailyTrackers();
     organisationState.habits=habits;organisationState.periods=periods;organisationState.cycleOverrides=tracking.overrides;
     renderOrganisation();
     renderMonth();renderWeek();

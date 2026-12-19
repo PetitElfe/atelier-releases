@@ -66,6 +66,7 @@ async function refresh(options={}){
   const reqs=[
     ['events',api(`/api/events?start=${ymd(start)}&end=${ymd(end)}`)],
     ['tasks',api('/api/tasks')],
+    ['routines',api('/api/habits')],
     ['reminders',api('/api/reminders')],
     ['reminderRules',api('/api/reminders?templates=1')],
     ['preparationsUpcoming',api('/api/preparations/upcoming')],
@@ -115,9 +116,11 @@ function renderHome(){
   const todayTasks=state.tasks.filter(t=>!t.archived&&(t.due_date&&t.due_date<=today || t.start_date&&t.start_date<=today || keptToday.has(Number(t.id)))&&
     (!t.completed || t.due_date===today || keptToday.has(Number(t.id))))
     .sort((a,b)=>Number(a.completed)-Number(b.completed))
-    .slice(0,10);
+    ;
+  window.atelierEveryday?.taskLinks(todayTasks);
+  const visibleToday= todayTasks.slice(0,10);
   if(!todayTasks.length) taskRoot.innerHTML='<div class="journal-empty">Rien à faire pour le moment c:</div>';
-  todayTasks.forEach(t=>{
+  visibleToday.forEach(t=>{
     const row=document.createElement('div');row.className='journal-task journal-task-interactive'+(t.completed?' is-completed':'')+(t.important&&!t.completed?' atelier-important':'');row.dataset.taskId=t.id;
     const check=document.createElement('input');check.type='checkbox';check.className='journal-task-check';
     check.checked=!!t.completed;

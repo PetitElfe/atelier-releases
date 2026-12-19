@@ -67,7 +67,12 @@ const api=async(path,method='GET',body)=>{
   assert.ok(await page.locator('#libraryView').isVisible(),'Le lien de bibliothèque est fonctionnel');
   await page.evaluate(()=>showView('home'));
   const taskRow=page.locator('#homeTodayTasks .journal-task').filter({hasText:'Tâche d’hier à terminer'});
-  assert.ok(await page.locator('#homeTodoPreview .home-todo-row').filter({hasText:'Tâche d’hier à terminer'}).isVisible(),'La To-do list montre les vraies tâches');
+  const compact=page.locator('#homeTodoPreview .home-todo-row').filter({hasText:'Tâche d’hier à terminer'});
+  assert.ok(await taskRow.isVisible() && !await compact.isVisible(),'Une seule liste quand le carnet est visible');
+  await page.evaluate(()=>{localStorage.setItem('atelierHomeModuleVisible_journal','0');syncHomeModuleVisibility()});
+  assert.ok(await compact.isVisible(),'Liste compacte sans carnet');
+  await page.evaluate(()=>{localStorage.removeItem('atelierHomeModuleVisible_journal');syncHomeModuleVisibility()});
+  assert.equal(await page.locator('.home-habits-pane').evaluate(e=>getComputedStyle(e).borderLeftWidth),'0px');
   await taskRow.locator('input').check();
   await page.waitForFunction(async id=>(await (await fetch('/api/tasks',{cache:'no-store'})).json()).find(x=>x.id===id)?.completed,task.id);
   await page.reload({waitUntil:'domcontentloaded'});

@@ -89,10 +89,19 @@ def snapshot(data, version, port, browser=None):
                 # A readable JSON representation accompanies the exact SQLite image.
                 tables[name]={'columns':[x[0] for x in cursor.description],
                               'rows':[[{'$bytes':base64.b64encode(v).decode()} if isinstance(v,bytes) else v for v in row] for row in cursor]}
-        files={rel:encode(path.read_bytes()) for rel,path in user_files(root)}
+        files={rel:encode(path.read_bytes()) for rel,path in user_files(root) if rel!='browser-settings.json'}
+        if browser is None:
+            prefs=root/'browser-settings.json'
+            browser=json.loads(prefs.read_text(encoding='utf-8')) if prefs.exists() else {}
+        browser=json.loads(json.dumps(browser))
+        # Never duplicate the legacy private plaintext in new exports.
+        prefs=browser.get('local_storage',{})
+        for k in list(prefs):
+            if k=='atelier-mental-drafts-v1' or k.startswith('atelier-mental-ancienne-copie'):prefs.pop(k)
+        files['browser-settings.json']=encode(json.dumps(browser,ensure_ascii=False).encode())
         result={'format':'atelier-complete-backup-v1','created_at':datetime.now(timezone.utc).isoformat(),
                 'app_version':version,'schema':schema,'installation_id':identity(root),'edition_port':port,
-                'database':encode(destination.read_bytes()),'tables':tables,'files':files,'browser':browser if browser is not None else (json.loads((root/'browser-settings.json').read_text(encoding='utf-8')) if (root/'browser-settings.json').exists() else {})}
+                'database':encode(destination.read_bytes()),'tables':tables,'files':files,'browser':browser}
         if len(json.dumps(result).encode())>MAX_BYTES:raise ValueError('La copie dépasse 256 Mo. Garde une copie complète du dossier de données et contacte le support avant de continuer.')
         return result
 
@@ -122,6 +131,8 @@ def validate(payload, data, schema, port, *, same_installation=True):
             counts={name:c.execute('SELECT count(*) FROM "'+name.replace('"','""')+'"').fetchone()[0] for name in names if not name.startswith('sqlite_')}
     browser=payload.get('browser',{})
     if not isinstance(browser,dict) or len(json.dumps(browser).encode())>50_000_000:raise ValueError('Préférences de l’interface invalides.')
+    settings=browser.get('local_storage',{})
+    if not isinstance(settings,dict) or not all(isinstance(v,str) for v in settings.values()):raise ValueError('Réglages de navigateur invalides.')
     return {'created_at':payload['created_at'],'tables':counts,'file_count':len(files),
             'same_installation':payload.get('installation_id')==identity(data),'bytes':total}
 
@@ -145,13 +156,42 @@ def save_snapshot(data,version,port,browser=None,reason='manual'):
         return target,item
 
 
+def fresh_browser(browser):
+    if not isinstance(browser,dict) or browser.get('moodboard_drafts'):return False
+    prefs=browser.get('local_storage',{})
+    if not isinstance(prefs,dict):return False
+    for key,value in prefs.items():
+        if key.startswith('atelier-groceries-pc:'):
+            cart=json.loads(value)
+            if not isinstance(cart,dict) or any(v for k,v in cart.items() if k not in ('identity','stamp','mode')):return False
+        elif key.startswith(('atelierHomeCanvasV2_', 'atelierTrackerCanvas_2_')):continue
+        elif key not in ('atelier-settings-section','atelierSideNavCollapsed','atelierSideNavPosition',
+                         'atelier-recipe-shelves-v1','atelierLastView','atelierQuickCaptureShortcut',
+                         'atelierTodoTopRightApplied_20261030','atelierTodoTopRightPrevious_20261030'):return False
+    return True
+
+
 def is_fresh(data):
+    # Fail closed on new modules. Ignore only exact factory seeds.
     root=Path(data)
-    with closing(sqlite3.connect(root/'atelier.db')) as c:
-        names={r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        for name in ('tasks','events','recipes','objective_nodes','objective_library_entries','admin_items','home_postits','journal_entries','emotion_entries','fitness_sessions'):
-            if name in names and c.execute('SELECT count(*) FROM '+name).fetchone()[0]:return False
-    return not any(rel!='browser-settings.json' for rel,_ in user_files(root))
+    if not (root/'atelier.db').is_file():return False
+    try:
+        with closing(sqlite3.connect(root/'atelier.db')) as c:
+            c.execute('BEGIN')
+            for name, in c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT GLOB 'sqlite_*'"):
+                if name=='recipe_books':
+                    if any((i,title) not in enumerate(('À classer','Salé','Sucré','Sauces'),1)
+                           for i,title in c.execute('SELECT id,name FROM recipe_books')):return False
+                elif name=='admin_classers':
+                    if any(r[0]!='Général' for r in c.execute('SELECT * FROM admin_classers')):return False
+                elif name=='home_postits':
+                    for r in c.execute('SELECT * FROM home_postits'):
+                        if len(r)!=8 or r[:6]!=(1,"Aujourd'hui",'','gold','rounded',0) or r[6]!=r[7]:return False
+                elif c.execute('SELECT 1 FROM "'+name.replace('"','""')+'" LIMIT 1').fetchone():return False
+        for rel,path in user_files(root):
+            if rel!='browser-settings.json' or not fresh_browser(json.loads(path.read_text(encoding='utf-8'))):return False
+        return True
+    except (OSError,ValueError,TypeError,sqlite3.Error):return False
 
 
 def prepare_restore(data,payload,schema,port,allow_new=False):
@@ -191,6 +231,8 @@ def apply_pending(data,version,schema,port):
             pending.unlink();atomic(root/'safety-status.json',{'error':'Une restauration interrompue a été annulée. Les données précédentes ont été récupérées.'});return
         try:
             payload=json.loads((root/'recovery'/(token+'.json')).read_text(encoding='utf-8'))
+            if hashlib.sha256(json.dumps(payload,sort_keys=True).encode()).hexdigest()!=token:
+                raise ValueError('Copie modifiée depuis la vérification.')
             approval=json.loads((root/'recovery'/(token+'.approval.json')).read_text()) if (root/'recovery'/(token+'.approval.json')).exists() else {}
             allow_new=bool(approval.get('allow_new') and approval.get('installation_id')==identity(root))
             if allow_new and not is_fresh(root):raise ValueError('Cette installation n’est plus vide. La restauration a été arrêtée.')

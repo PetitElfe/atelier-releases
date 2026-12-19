@@ -25,11 +25,11 @@
     },
     {
       "path": "app_part1.py",
-      "sha256": "12984df814dde0ee9fb0385a1e9dfab76ed511468aef96051a6edeb921b275e6"
+      "sha256": "ac685d38d337cfffc0fddbc4c47025a26972e47f85372ce65e0c5029b17bedc4"
     },
     {
       "path": "app_part2.py",
-      "sha256": "c6a0e44c14d60d89f119822d315bd9b2c69f37184e3ae15bf4b3fbb83fc0ac58"
+      "sha256": "2cbd47eedddd425abb98c8bbbc0c2d0c598543e264858e14d039a7796660fb99"
     },
     {
       "path": "app_part3.py",
@@ -41,7 +41,7 @@
     },
     {
       "path": "desktop_postits.py",
-      "sha256": "853c6653cecb74a2a1de0cdfaa338c9b31f548d0f43a3d3eeb990fcfd82a211e"
+      "sha256": "9b006c353ef0b199e06fcb5b0929e7faaa25d31ed268b5497f58e64d4179ff72"
     },
     {
       "path": "desktop_shell.py",
@@ -85,15 +85,15 @@
     },
     {
       "path": "public/app_part1.js",
-      "sha256": "10c32342ca03b14e93e391dc0b2f656340689ff77533daeac5f974c8727b7f90"
+      "sha256": "5ffa1e6bbe317935ea7a730b453976d9db98bf3d4d94eaf926ff911f0fc476ae"
     },
     {
       "path": "public/app_part2.js",
-      "sha256": "30224415c0486b7645d0c8bbbc0a4fa33939f4841ff876c468d52dd9a9db2960"
+      "sha256": "af2dfae945c4509952b766ad27df8064c09c13d31c04fc56f32361c62a16e0ff"
     },
     {
       "path": "public/app_part3.js",
-      "sha256": "fae398ba882e6a3b2c7ea1b7bb59c79199c335d0cfe5a6c9ea7b0e176adde5c7"
+      "sha256": "7a0f438991625f8055118fafa3982cfd8cad00e9764963cb84d1806bc025893f"
     },
     {
       "path": "public/big_refonte.css",
@@ -161,7 +161,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "029f6f422d1952abb1c3f1335e3c074a3d8e1f47afabd54e86719117836f5b96"
+      "sha256": "ad025376642f97245f28dd261863cbc03a1c116f26cacd2c64bafdfebd10dd58"
     },
     {
       "path": "public/interface_reference.css",
@@ -169,7 +169,7 @@
     },
     {
       "path": "public/interface_reference.js",
-      "sha256": "f1d80e13ac6a629f0fc53fdf5fdea96e78d3460bb47fbf8d628bec39ad5274f5"
+      "sha256": "bc3d7b6d35427c0497abfe2e83dacc852af00684bb5c90b5b6423c57b77fd8e9"
     },
     {
       "path": "public/jdr-legacy.html",
@@ -217,15 +217,15 @@
     },
     {
       "path": "public/life_tools.js",
-      "sha256": "1d2995e062ffc0688a0108d8a45e65fbf025a2589a5bad6bc148b193600af2b3"
+      "sha256": "05b2a2a35c6e9cc122885f6d4f001e7d0a3e1bc0c6e835f160e9f56b1bf820d7"
     },
     {
       "path": "public/mental-health.html",
-      "sha256": "2c32250d0f2a6cc9634d9daef042c69e2746e4eb9e9cd9e344a0d0ebbaff548f"
+      "sha256": "52c77ea846b1ac211f4171540426bfa75bc7c87b8795b4fa2dc536baf03c821b"
     },
     {
       "path": "public/mental_drafts.js",
-      "sha256": "9dfdc514b0ce5eb2bbc84dd0fd92daf2f1e14cbf460da89c18ed1677a64c8931"
+      "sha256": "b9a2a06d4c95f41510c1ae919924cac0e0edf426ad45b493c27f0bea7af19968"
     },
     {
       "path": "public/mobile.html",
@@ -253,7 +253,7 @@
     },
     {
       "path": "public/postits.js",
-      "sha256": "43237a4828be77b8dee4ebaae6a04ffa55d9ed794d81997b56f4e4f4169067e2"
+      "sha256": "0a0fad48c36f4fcfed86f0ba81fecee128c846ec366573f2e4382b2152134dc8"
     },
     {
       "path": "public/progression_view.js",
@@ -269,7 +269,7 @@
     },
     {
       "path": "public/safety_boot.js",
-      "sha256": "582e802d4c01672221fc70c20e0f7856abed6b7c4181e523d9e087a62149ea9d"
+      "sha256": "b588d945ee44368892fab651c9f80d1f10a3cbbd9dce9416694f51a2662a90c3"
     },
     {
       "path": "public/standalone_preparations.css",
@@ -289,7 +289,7 @@
     },
     {
       "path": "public/studio_budget.js",
-      "sha256": "8441176f6ce5c75c593d5a2c19728fa95010ca12ab27e7081a0ad938344b0bd4"
+      "sha256": "8bcf57c4dec2de386430969a4ff63a1d4db453f6db55df0e5705960680cbab64"
     },
     {
       "path": "public/studio_core.js",
@@ -297,11 +297,11 @@
     },
     {
       "path": "public/studio_tools.js",
-      "sha256": "5efb210d517833f3709ad1aa9e8e88db16265b244f0403a42a6820ea42441b02"
+      "sha256": "5cf2098e779a7926b8ca191d8dad75f6f3b96a3d19cb4c02da659e5c8b7142fb"
     },
     {
       "path": "public/studio_trackers.js",
-      "sha256": "64e30d37ddc9891c6b741a4f4d7483b93550bc18a5d5d07b60e2f183261e551f"
+      "sha256": "2b3b3917ef771ac1b5a7a68422eb019b972db6ce53b20a9c3c2a3c2b2023210e"
     },
     {
       "path": "public/styles.css",
@@ -325,7 +325,7 @@
     },
     {
       "path": "public/utility_safety.js",
-      "sha256": "79dd6d187f804b34198fa686e959c519b151432ae2f67fac2933a4c20d592753"
+      "sha256": "b3141a8c90d367de86d3efbd48d40c82f00a4df34bbad304a439c2146a9df2ee"
     },
     {
       "path": "public/visual_polish_oct28.css",
@@ -373,7 +373,7 @@
     },
     {
       "path": "utility_safety.py",
-      "sha256": "ab038883b699362fa0bc4df9dbaaa005be69fa04dde81045f0fb4680c66b2f99"
+      "sha256": "91645b86f56cdb2890b272297a490c1c6ee169750a36b02237e116fa7ad3482b"
     },
     {
       "path": "utility_sync.py",
@@ -445,7 +445,7 @@
     },
     {
       "path": "public/admin_workspace.js",
-      "sha256": "b2b8b1bed9e1d17b961b7b96da1b6baf44f2fa1c52ddf8f88904fcecef78d938"
+      "sha256": "b282fc1af1cd033125d4a4c2e1767afcd04880d0adfbfea65ff094a6b723839b"
     },
     {
       "path": "public/admin_workspace.css",
@@ -473,7 +473,7 @@
     },
     {
       "path": "public/daily_features.js",
-      "sha256": "b77f1e1c84c7ce33a60a6490c0f68971e247da003dd84ff8a96ad8b6eb58c87e"
+      "sha256": "ea444372ee3fbec50ed3b0ec2cc7ac2e66bbed5574a8f28f18c3c024b2da6fa7"
     },
     {
       "path": "public/daily_features.css",
@@ -485,7 +485,7 @@
     },
     {
       "path": "public/workspace_coherence.js",
-      "sha256": "809764d766a5b639c1def97adbbb22e4df1421e4af1378d93cea1b15c0c98972"
+      "sha256": "27982225d3f9120eb22f0f253f5351d7184824081235ddbefb9c20ab4a7d17ee"
     },
     {
       "path": "public/workspace_coherence.css",
@@ -525,13 +525,21 @@
     },
     {
       "path": "public/google_agenda.js",
-      "sha256": "5cac9266f4ac230f7490c35a8e9f2279072f5e24a9afc410fc94cde3460e220e"
+      "sha256": "6770978c9221254eafe9a289115946349b5ce6678692450cff7bbb7e8d6ac97b"
     },
     {
       "path": "google_agenda.py",
-      "sha256": "704d31afb598f5df0f268849366b78692bba3bca7405b4a825c25514b3899218"
+      "sha256": "22c879b8c0230c2831fab1ecd1eca870837f7147823c44448e1fa3867f11ea37"
+    },
+    {
+      "path": "public/everyday.js",
+      "sha256": "4a79320f2847aafc5684ebd66d53971ebeb0e6be8e29e89cf16d5671814ceb61"
+    },
+    {
+      "path": "public/everyday.css",
+      "sha256": "b2215faa9e97106e3a0da8c3b4dfb4dd7ff86ca9fc598d4874e0142a1e89b23c"
     }
   ],
-  "notes": "Google Agenda : reprise des suppressions et modifications après interruption, couleur seule, suppression d’une occurrence et protection des pièces jointes.",
-  "build_sequence": 2026121405
+  "notes": "TEST Misu · ajustements du quotidien, restauration et organisation. Validation Windows requise avant livraison.",
+  "build_sequence": 2026121901
 }

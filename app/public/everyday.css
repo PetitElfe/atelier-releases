@@ -1,0 +1,25 @@
+#homeView.home-free-ready #homeDailyTrackersWidget .home-habits-pane{border-left:0;padding-left:0}
+#homeView.home-free-ready #homeDailyTrackersWidget .home-todo-columns:has(.home-tasks-pane[hidden]){grid-template-columns:minmax(0,1fr)}
+#homeView #homeDailyTrackersWidget .routineLink{background:none;color:var(--gold,#ebd6b2);border:0;font:inherit;text-decoration:underline;padding:4px;cursor:pointer}
+#homeView .routineRow input{flex-shrink:0}
+#homeView .hday.outside,#calendarView .day.outside .day-number,#calendarView [data-date].outside .day-number{opacity:1!important;color:#b9ae9e!important}
+#calendarView [data-date].outside{opacity:1!important}
+#adminView .admin-classer-tab.selected{background:#365b46!important;color:white!important}
+#homeView #homeUpcoming .home-appt-actions .appt-action{min-width:28px!important;min-height:28px!important;width:28px!important;height:28px!important}
+#homeView #homeUpcoming .home-appt-actions{gap:4px!important;opacity:1}
+#homeView #journalBook #dailyTaskLinks{display:flex;gap:12px;flex-wrap:wrap}
+#homeView #journalBook #dailyTaskLinks button{background:none;border:0;color:#523d29;font:600 13px Georgia;padding:2px 0;text-decoration:underline;cursor:pointer}
+#settingsView .atelier-settings-nav{max-height:calc(100vh - 130px)}
+#settingsView .atelier-settings-nav input{min-width:0;width:100%;margin-bottom:8px}
+#settingsView .atelier-settings-nav summary{padding:9px 5px;color:var(--gold,#e5cead);cursor:pointer;font:600 15px/1.35 Georgia}
+#settingsView .atelier-settings-nav button[hidden],#settingsView .atelier-settings-nav details[hidden]{display:none!important}
+#settingsView .atelier-settings-nav button{padding:8px 8px 8px 16px}
+#everydayDialog{width:min(600px,94vw);max-height:84vh;border:1px solid #77664f;border-radius:16px;background:var(--panel,#28231e);color:var(--text,#f3e7d0);padding:22px;box-shadow:0 12px 50px #0006}
+#everydayDialog::backdrop{background:#0d0b09a8}
+#everydayDialog h2{margin:0;font:600 21px Georgia}
+#everydayDialog input,#everydayDialog select{width:100%;padding:12px}
+.dayLine{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0 14px;overflow-wrap:anywhere}
+.dayResults{display:grid;gap:8px;margin-top:14px;overflow-wrap:anywhere}
+.dayResults button{display:flex;gap:12px;text-align:left;white-space:normal}
+.dayResults small{min-width:100px;color:var(--gold,#f0d7b4)}
+#taskUndo{padding:8px 0}

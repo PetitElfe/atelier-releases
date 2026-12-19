@@ -518,7 +518,7 @@ class Handler(BaseHTTPRequestHandler):
             except (RuntimeError,OSError) as exc:
                 return self._json({'available':False,'error':str(exc)})
         if p == '/api/postits':
-            archived=1 if q.get('archived',['0'])[0]=='1' else 0
+            archived={'1':1,'2':2}.get(q.get('archived',['0'])[0],0)
             with conn() as c:
                 return self._json([dict(row) for row in c.execute(
                     'SELECT * FROM home_postits WHERE archived=? ORDER BY id',(archived,)).fetchall()])
@@ -637,7 +637,7 @@ class Handler(BaseHTTPRequestHandler):
                 for item in items:item['attachments']=admin_docs.summaries(c,item['id'])
                 return self._json(items)
             if p == '/api/captures':
-                return self._json([dict(row) for row in c.execute('SELECT * FROM quick_captures ORDER BY seen,created_at DESC,id DESC LIMIT 300')])
+                return self._json([dict(row) for row in c.execute('SELECT q.*,l.task_id FROM quick_captures q LEFT JOIN capture_task_links l ON l.capture_id=q.id ORDER BY q.seen,q.created_at DESC,q.id DESC LIMIT 300')])
             if p == '/api/habits':
                 rows=[dict(row) for row in c.execute('SELECT * FROM habits WHERE archived=0 ORDER BY id')]
                 for row in rows:
@@ -692,8 +692,8 @@ class Handler(BaseHTTPRequestHandler):
                                     FROM tasks t
                                     LEFT JOIN objective_nodes o ON o.id=t.objective_node_id
                                     LEFT JOIN admin_action_details a ON a.task_id=t.id
-                                    WHERE t.archived=0
-                                    ORDER BY t.completed,t.important DESC,COALESCE(t.due_date,'9999-12-31'),t.order_index,t.id''').fetchall()
+                                    WHERE t.archived=?
+                                    ORDER BY t.completed,t.important DESC,COALESCE(t.due_date,'9999-12-31'),t.order_index,t.id''',(int(q.get('archived',['0'])[0]=='1'),)).fetchall()
                 return self._json([dict(r) for r in rows])
             if p == '/api/progression':
                 return self._json(progression.summary(c))
@@ -834,6 +834,7 @@ class Handler(BaseHTTPRequestHandler):
                 browser=body.get('browser',{})
                 if not isinstance(browser,dict) or len(json.dumps(browser).encode())>50000000:raise ValueError('Réglages limités à 50 Mo.')
                 if p == '/api/safety/browser':
+                    browser.get('local_storage',{}).pop('atelier-mental-drafts-v1',None)
                     utility_safety.atomic(DATA/'browser-settings.json',browser)
                     return self._json({'ok':True})
                 if p == '/api/safety/browser-recovered':
@@ -845,6 +846,8 @@ class Handler(BaseHTTPRequestHandler):
                     if p.endswith('snapshot'):return self._json({'ok':True,'name':path.name})
                     raw=json.dumps(item,ensure_ascii=False).encode('utf-8')
                     self.send_response(200);self.send_header('Content-Type','application/json; charset=utf-8');self.send_header('Content-Disposition','attachment; filename="Atelier-sauvegarde-'+utility_safety.stamp()+'.json"');self.send_header('Content-Length',str(len(raw)));self.send_header('Cache-Control','no-store');self.end_headers();self.wfile.write(raw);return
+                if p == '/api/safety/check' and body.get('allow_new_installation') and not utility_safety.fresh_browser(browser):
+                    raise ValueError('Des données locales existent déjà dans cette fenêtre. Utilise un profil neuf.')
                 if p == '/api/safety/check':return self._json(utility_safety.prepare_restore(DATA,body.get('backup'),SCHEMA_VERSION,PORT,bool(body.get('allow_new_installation'))))
                 if p == '/api/safety/restart':
                     utility_safety.save_snapshot(DATA,atelier_version(),PORT,browser,reason='before-restart')
@@ -853,6 +856,11 @@ class Handler(BaseHTTPRequestHandler):
                     threading.Thread(target=self.server.shutdown,daemon=True).start();return
                 if p == '/api/safety/restore':
                     if body.get('confirmation')!=utility_safety.identity(DATA):raise ValueError('Confirme la restauration depuis son aperçu.')
+                    token=body.get('token')
+                    if not isinstance(token,str) or not re.fullmatch('[a-f0-9]{64}',token):raise ValueError('Vérifie à nouveau la copie.')
+                    approval=json.loads((DATA/'recovery'/(token+'.approval.json')).read_text(encoding='utf-8'))
+                    if approval.get('allow_new') and not utility_safety.fresh_browser(browser):
+                        raise ValueError('Le profil contient maintenant des données. Utilise un profil neuf.')
                     utility_safety.save_snapshot(DATA,atelier_version(),PORT,browser,reason='before-restore-request')
                     utility_safety.request_restart(DATA,body.get('token'),ROOT/'app.py',PORT)
                     self._json({'ok':True,'restarting':True})
@@ -1260,6 +1268,22 @@ class Handler(BaseHTTPRequestHandler):
             with conn() as c:
                 cur=c.execute('INSERT INTO admin_documents(title,category,due_date,notes,created_at,updated_at) VALUES(?,?,?,?,?,?)',(title,category,due,notes,ts,ts))
                 c.commit();return self._json({'id':cur.lastrowid},201)
+        if p == '/api/captures/to-task':
+            capture_id=int_or_none(body.get('capture_id'))
+            with conn() as c:
+                c.execute('BEGIN IMMEDIATE')
+                row=c.execute('SELECT body FROM quick_captures WHERE id=?',(capture_id,)).fetchone()
+                if not row:return self._json({'error':'Capture introuvable.'},404)
+                link=c.execute('SELECT task_id FROM capture_task_links WHERE capture_id=?',(capture_id,)).fetchone()
+                if link:return self._json({'id':link[0]})
+                text=row[0].strip()
+                if not text:return self._json({'error':'Capture vide.'},400)
+                title=text.splitlines()[0][:120]
+                tid=c.execute("INSERT INTO tasks(title,notes,completed,archived,important,order_index,created_at,updated_at) VALUES(?,?,0,0,0,(SELECT COALESCE(MAX(order_index),0)+1 FROM tasks),?,?)",(title,text[len(title):].strip(),ts,ts)).lastrowid
+                c.execute('INSERT INTO capture_task_links VALUES(?,?)',(capture_id,tid))
+                c.execute('UPDATE quick_captures SET seen=1 WHERE id=?',(capture_id,))
+                c.commit()
+                return self._json({'id':tid},201)
         if p == '/api/captures':
             destination=str(body.get('destination') or '').lower()
             if destination not in ('carnet','taches','rappels','postit','administratif','tracker'):
@@ -1789,7 +1813,10 @@ class Handler(BaseHTTPRequestHandler):
                 raw_archived=body.get('archived',bool(old['archived']))
                 if type(raw_archived) is not bool:
                     return self._json({'error':'Statut d’archivage invalide.'},400)
-                archived=int(raw_archived)
+                archived=old['archived'] if 'archived' not in body else int(raw_archived)
+                if body.get('trash') is True:
+                    if old['archived']!=1:return self._json({'error':'Actualise les archives.'},409)
+                    archived=2
                 colors={'sage','mauve','gold','red','pink','blue','peach','cream','deep-blue','deep-green'}
                 if len(content)>20000 or color not in colors or shape not in desktop_postits.SHAPES:
                     return self._json({'error':'Texte, couleur ou forme incorrects.'},400)
@@ -2372,9 +2399,9 @@ class Handler(BaseHTTPRequestHandler):
             with conn() as c:
                 row=c.execute('SELECT archived FROM home_postits WHERE id=?',(note_id,)).fetchone()
                 if not row:return self._json({'error':'Post-it introuvable.'},404)
-                if not row['archived']:return self._json({'error':'Archive ce Post-it avant sa suppression.'},409)
+                if row['archived']!=2:return self._json({'error':'Place ce Post-it dans la corbeille avant sa suppression.'},409)
                 c.execute('DELETE FROM desktop_postit_layout WHERE note_id=?',(note_id,))
-                c.execute('DELETE FROM home_postits WHERE id=? AND archived=1',(note_id,))
+                c.execute('DELETE FROM home_postits WHERE id=? AND archived=2',(note_id,))
                 c.commit()
             return self._json({'ok':True})
         with conn() as c:

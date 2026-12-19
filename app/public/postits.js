@@ -90,7 +90,7 @@ async function refreshDesktopPostitArchives(){
   const list=$('#settingsDesktopPostitArchiveList'),counter=$('#settingsDesktopPostitArchiveCount');
   if(!list)return;
   let archived;
-  try{archived=await api('/api/postits?archived=1')}
+  try{archived=(await Promise.all([api('/api/postits?archived=1'),api('/api/postits?archived=2')])).flat()}
   catch(error){
     list.replaceChildren();
     const failed=document.createElement('p');
@@ -108,7 +108,7 @@ async function refreshDesktopPostitArchives(){
   for(const note of archived){
     const row=document.createElement('div');row.className='postit-archive-entry';
     row.dataset.postitId=String(note.id);
-    const title=document.createElement('strong');title.textContent=note.title||'Sans titre';
+    const title=document.createElement('strong');title.textContent=(note.archived===2?'Corbeille · ':'')+(note.title||'Sans titre');
     const restore=document.createElement('button');restore.type='button';
     restore.textContent='Restaurer sur le Bureau';
     restore.setAttribute('aria-label','Restaurer le Post-it '+title.textContent);
@@ -137,13 +137,14 @@ async function refreshDesktopPostitArchives(){
       }
     });
     const remove=document.createElement('button');remove.type='button';
-    remove.textContent='Supprimer définitivement';
-    remove.setAttribute('aria-label','Supprimer définitivement le Post-it '+title.textContent);
+    const purge=note.archived===2;
+    remove.textContent=purge?'Supprimer définitivement':'Mettre à la corbeille';
+    remove.setAttribute('aria-label',remove.textContent+' · '+title.textContent);
     remove.addEventListener('click',async()=>{
-      if(!window.confirm('Supprimer définitivement « '+title.textContent+' » ?\n\nCette opération est irréversible.'))return;
+      if(purge&&!window.confirm('Supprimer définitivement « '+title.textContent+' » ?\n\nCette opération est irréversible.'))return;
       remove.disabled=true;restore.disabled=true;
       try{
-        await api('/api/postits/'+note.id,{method:'DELETE'});
+        await api('/api/postits/'+note.id,purge?{method:'DELETE'}:{method:'PUT',body:JSON.stringify({trash:true})});
         await refreshDesktopPostitArchives();
       }catch(error){showUiError(error,'Supprimer le Post-it');remove.disabled=false;restore.disabled=false}
     });

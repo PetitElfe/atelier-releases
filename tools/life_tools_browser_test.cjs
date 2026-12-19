@@ -93,7 +93,7 @@ async function api(path,method='GET',body){
   await page.evaluate(()=>showView('trackers'));
   await page.waitForFunction(()=>AtelierStudio.ready);
   // New creation uses a modal from +; old records keep their date-keyed history.
-  await page.locator('#studioTrackerTabs').getByRole('button',{name:'+',exact:true}).click();
+  await page.locator('#studioTrackerTabs').getByRole('button',{name:'Nouvel onglet',exact:true}).click();
   await page.locator('#studioFormHost input[name=title]').fill('Bien-être');
   await page.locator('#studioFormHost button[type=submit]').click();
   await page.getByRole('tab',{name:'Bien-être',exact:true}).click();
