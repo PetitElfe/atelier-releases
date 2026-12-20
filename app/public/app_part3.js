@@ -2129,6 +2129,8 @@ async function refreshOrganisation(){
     if(typeof renderHomeDailyTrackers==='function')renderHomeDailyTrackers();
     organisationState.habits=habits;organisationState.periods=periods;organisationState.cycleOverrides=tracking.overrides;
     renderOrganisation();
+    if(state.view==='trackers')renderTrackerBoards();
+    $('#routineArchives')?.dispatchEvent(new Event('refresh-archives'));
     renderMonth();renderWeek();
     if(typeof renderCycleHeader==='function')renderCycleHeader();
   }catch(err){showUiError(err,'Impossible de charger le suivi')}
@@ -2194,10 +2196,28 @@ function cycleForecastForDay(day){
   return null;
 }
 
+let habitWeekOffset=0,editingHabit=null;
+function editHabit(h=null){
+  editingHabit=h?.id??null;
+  $('#habitTitle').value=h?.title||'';
+  $('#habitFrequency').value=h?.frequency||'daily';
+  $('#habitTarget').value=h?.target_per_week||7;
+  $('#cancelHabitEdit').hidden=!h;
+  $('#habitCreateForm [type=submit]').textContent=h?'Enregistrer':'+ Ajouter';
+  $('#habitTitle').focus();
+}
+$('#cancelHabitEdit').onclick=()=>editHabit();
+$('#habitPrevious').onclick=()=>{habitWeekOffset--;renderOrganisation()};
+$('#habitNext').onclick=()=>{habitWeekOffset=Math.min(0,habitWeekOffset+1);renderOrganisation()};
+$('#habitNow').onclick=()=>{habitWeekOffset=0;renderOrganisation()};
 function renderOrganisation(){
   const habits=$('#habitList');
   if(habits){
-    const week=monday(new Date()),days=Array.from({length:7},(_,i)=>ymd(new Date(week.getFullYear(),week.getMonth(),week.getDate()+i)));
+    const week=monday(new Date());
+    week.setDate(week.getDate()+7*habitWeekOffset);
+    const days=Array.from({length:7},(_,i)=>ymd(new Date(week.getFullYear(),week.getMonth(),week.getDate()+i)));
+    $('#habitDates').textContent=days.map(d=>parseYMD(d).toLocaleDateString('fr-FR')).filter((_,i)=>i===0||i===6).join(' – ');
+    $('#habitNext').disabled=$('#habitNow').disabled=habitWeekOffset===0;
     habits.innerHTML=organisationState.habits.length?'':'<p class="muted">Aucune habitude enregistrée pour le moment.</p>';
     const completed=organisationState.habits.filter(habit=>{
       const checked=new Set(habit.checked_dates||[]);
@@ -2209,16 +2229,22 @@ function renderOrganisation(){
       const checked=new Set(habit.checked_dates||[]);
       const count=days.filter(day=>checked.has(day)).length;
       const card=document.createElement('article');card.className='habit-card';
-      card.innerHTML='<div class="habit-card-head"><strong>'+esc(habit.title)+'</strong><small>'+count+' / '+habit.target_per_week+' cette semaine</small><button type="button" class="habit-archive" title="Archiver cette habitude">Archiver</button></div><div class="habit-week">'+days.map((day,i)=>'<label title="'+['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'][i]+'"><input type="checkbox" aria-label="'+esc(habit.title)+' — '+['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'][i]+'" data-day="'+day+'" '+(checked.has(day)?'checked':'')+'><span>'+['L','M','M','J','V','S','D'][i]+'</span></label>').join('')+'</div>';
+      card.innerHTML='<div class="habit-card-head"><strong>'+esc(habit.title)+'</strong><small>'+count+' / '+habit.target_per_week+' sur la semaine</small><button type="button" class="habit-archive" title="Archiver cette habitude">Archiver</button></div><div class="habit-week">'+days.map((day,i)=>'<label title="'+['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'][i]+'"><input type="checkbox" aria-label="'+esc(habit.title)+' — '+['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'][i]+'" data-day="'+day+'" '+(checked.has(day)?'checked':'')+'><span>'+['L','M','M','J','V','S','D'][i]+'</span></label>').join('')+'</div>';
+      const modify=document.createElement('button');
+      modify.type='button';modify.textContent='Modifier';modify.className='habit-edit';
+      modify.onclick=()=>editHabit(habit);
+      card.querySelector('.habit-archive').before(modify);
       card.querySelectorAll('[data-day]').forEach(input=>input.onchange=async()=>{
+        input.disabled=true;
         const ok=await runUiAction('Enregistrer cette journée',()=>api('/api/habits/'+habit.id+'/check',{method:'PUT',body:JSON.stringify({date:input.dataset.day,done:input.checked})}));
         if(!ok.ok)input.checked=!input.checked;
         else await refreshOrganisation();
+        input.disabled=false;
       });
       card.querySelector('.habit-archive').onclick=async()=>{
         if(!confirm('Archiver cette habitude ? Les journées enregistrées seront conservées.'))return;
         const result=await runUiAction('Archiver cette habitude',()=>api('/api/habits/'+habit.id,{method:'DELETE'}));
-        if(result.ok)await refreshOrganisation();
+        if(result.ok){if(editingHabit===habit.id)editHabit();await refreshOrganisation()}
       };
       habits.appendChild(card);
     }
@@ -2231,8 +2257,12 @@ $('#habitFrequency')?.addEventListener('change',event=>{
 $('#habitCreateForm')?.addEventListener('submit',async event=>{
   event.preventDefault();
   const title=$('#habitTitle').value.trim();if(!title)return;
-  const result=await runUiAction('Créer une habitude',()=>api('/api/habits',{method:'POST',body:JSON.stringify({title,frequency:$('#habitFrequency').value,target_per_week:Number($('#habitTarget').value)})}));
-  if(result.ok){$('#habitTitle').value='';await refreshOrganisation()}
+  const id=editingHabit,submit=$('#habitCreateForm [type=submit]');
+  if(submit.disabled)return;
+  submit.disabled=true;
+  const result=await runUiAction(id?'Modifier une habitude':'Créer une habitude',()=>api('/api/habits'+(id?'/'+id:''),{method:id?'PUT':'POST',body:JSON.stringify({title,frequency:$('#habitFrequency').value,target_per_week:Number($('#habitTarget').value)})}));
+  submit.disabled=false;
+  if(result.ok){if(editingHabit===id)editHabit();await refreshOrganisation()}
 });
 /* ALPHA 0.15.1 — Budget financier local. Pas de données bancaires synchronisées. */
 let budgetData=null;

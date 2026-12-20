@@ -29,7 +29,7 @@
     },
     {
       "path": "app_part2.py",
-      "sha256": "6232c8d32786afd048805efbc0a6dbe19af806631ace1d41bc5ecb723c741a35"
+      "sha256": "509006b82100d7ba543e5c9393564aa538fb4a70cd99f47ef671a4d1bc23c647"
     },
     {
       "path": "app_part3.py",
@@ -93,7 +93,7 @@
     },
     {
       "path": "public/app_part3.js",
-      "sha256": "7a0f438991625f8055118fafa3982cfd8cad00e9764963cb84d1806bc025893f"
+      "sha256": "81d4886aceaf4db40ef0b5c398bc57257b5a69a609657dec5fb5f90badcf319b"
     },
     {
       "path": "public/big_refonte.css",
@@ -161,7 +161,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "e722704aa56a8d6b3383ff6c099807602507fe36a264a62c9c80f1e8689b7f1a"
+      "sha256": "35d1d1c9e601c28910f78a25a87b3e3915806d912bbac48b87ef579bca35c7c3"
     },
     {
       "path": "public/interface_reference.css",
@@ -301,7 +301,7 @@
     },
     {
       "path": "public/studio_trackers.js",
-      "sha256": "2b3b3917ef771ac1b5a7a68422eb019b972db6ce53b20a9c3c2a3c2b2023210e"
+      "sha256": "e4c393c746fced68dc8106ce1fb5661adb227445a1652fb07a04d415d8ec3390"
     },
     {
       "path": "public/styles.css",
@@ -533,11 +533,11 @@
     },
     {
       "path": "public/everyday.js",
-      "sha256": "f910d92ab5d39d7cfd639332862527827f7347c0cb704d63423907df5f23686e"
+      "sha256": "ebd7f93d8117b10baefd69201ebfcaeb82fed897c4684db519468f3a5b8df11f"
     },
     {
       "path": "public/everyday.css",
-      "sha256": "b2215faa9e97106e3a0da8c3b4dfb4dd7ff86ca9fc598d4874e0142a1e89b23c"
+      "sha256": "6f7389da5f5398830fa4be2d9b8d8a18d16d9fc1215aea7361ce8f7ac1fcae17"
     }
   ],
   "notes": "TEST Misu · ajustements du quotidien, restauration et organisation. Validation Windows requise avant livraison.",

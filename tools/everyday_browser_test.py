@@ -14,7 +14,7 @@ with tempfile.TemporaryDirectory() as data:
             except OSError: time.sleep(.1)
         else: raise RuntimeError('Serveur de test indisponible')
         with sync_playwright() as pw:
-            browser=pw.chromium.launch(executable_path='/tmp/chromium',args=['--no-sandbox'])
+            browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH', '/tmp/chromium' if Path('/tmp/chromium').is_file() else None),args=['--no-sandbox'])
             page=browser.new_page(viewport={'width':1366,'height':768},locale='fr-FR')
             page.set_default_timeout(5000)
             errors=[]
@@ -40,6 +40,47 @@ with tempfile.TemporaryDirectory() as data:
             page.reload(wait_until='domcontentloaded')
             page.wait_for_timeout(700)
             assert page.locator('.routineRow input').first.is_checked()
+            page.evaluate("showView('trackers')")
+            tracked=page.locator('#trackerBoardList .routineRow input').first
+            assert tracked.is_checked()
+            tracked.uncheck()
+            page.wait_for_function("!document.querySelector('#homeDailyTrackersList .routineRow input').checked")
+            page.evaluate("showView('organisation')")
+            page.locator('#habitPrevious').click()
+            page.locator('#habitList input').first.check()
+            page.wait_for_function("state.routines[0].checked_dates.length===1")
+            page.locator('.habit-edit').click()
+            page.locator('#habitTitle').fill('Boire de l’eau')
+            page.locator('#habitCreateForm [type=submit]').click()
+            page.wait_for_function("state.routines.length===1 && state.routines[0].title.includes('eau')")
+            page.once('dialog',lambda dialog:dialog.accept())
+            page.locator('.habit-archive').click()
+            page.wait_for_function("state.routines.length===0")
+            page.evaluate("openSetting('workspaceArchives')")
+            page.locator('#routineArchives summary').click()
+            page.locator('#routineArchives button').click()
+            page.wait_for_function("state.routines.length===1")
+            page.reload(wait_until='domcontentloaded')
+            page.wait_for_timeout(800)
+            page.evaluate("showView('organisation')")
+            page.locator('#habitPrevious').click()
+            page.locator('#habitList input').first.wait_for()
+            assert page.locator('#habitList input').first.is_checked()
+            assert 'Boire de l’eau' in page.locator('#habitList').inner_text()
+            page.locator('#habitNow').click()
+            assert not page.locator('#habitList input:checked').count()
+            page.evaluate("""async()=>{
+              const t=await api('/api/trackers',{method:'POST',body:JSON.stringify({title:'Lecture',unit:'pages'})});
+              for(let i=0;i<31;i++)await api('/api/trackers/'+t.id+'/entries',{method:'PUT',body:JSON.stringify({entry_date:localDayAdd(ymd(new Date()),-i),value:i,notes:'Note '+i})});
+              await api('/api/trackers/'+t.id,{method:'DELETE'});
+              openSetting('settingsTrackerArchivesCard');
+            }""")
+            page.locator('#measureHistory > summary').click()
+            page.locator('#measureHistory details summary').click()
+            page.locator('#measureHistory button',has_text='Plus anciennes').click()
+            page.locator('#measureHistory span',has_text='Note 30').wait_for()
+            page.locator('#measureHistory button',has_text='Plus récentes').click()
+            page.locator('#measureHistory span',has_text='Note 0').wait_for()
             pair=page.evaluate("""async()=>{const c=await api('/api/captures',{method:'POST',body:JSON.stringify({destination:'carnet',body:'Dossier test'})});const op=()=>api('/api/captures/to-task',{method:'POST',body:JSON.stringify({capture_id:c.id})});return [await op(),await op()]}""")
             assert pair[0]['id']==pair[1]['id']
             page.evaluate("refresh()")

@@ -338,7 +338,7 @@
       <section class="organisation-module" id="budgetNotesPanel"><h3>Notes du mois</h3><textarea id="budgetNotes" rows="5" placeholder="Notes libres, prévues pour ce mois…"></textarea><div class="form-actions"><button id="budgetSaveNotes">Enregistrer les notes</button></div></section>
     </section>
     <section id="organisationView" class="view">
-      <div class="organisation-head"><div><span class="section-kicker">ORGANISATION</span><h2>Habitudes & routines</h2><p>Avance à ton rythme, avec un suivi personnel sans obligation de série parfaite.</p></div></div>
+      
       <div class="organisation-grid">
         <section class="organisation-module">
           <h3>Mes habitudes</h3>
@@ -347,7 +347,14 @@
             <label>Rythme <select id="habitFrequency"><option value="daily">Chaque jour</option><option value="weekly">Dans la semaine</option></select></label>
             <label>Objectif hebdomadaire <input id="habitTarget" type="number" min="1" max="7" value="7" required></label>
             <button type="submit">+ Ajouter</button>
+            <button type="button" id="cancelHabitEdit" hidden>Annuler</button>
           </form>
+          <div class="dayLine" id="habitNavigation">
+            <button type="button" id="habitPrevious">Semaine précédente</button>
+            <strong id="habitDates" aria-live="polite"></strong>
+            <button type="button" id="habitNext">Semaine suivante</button>
+            <button type="button" id="habitNow">Aujourd’hui</button>
+          </div>
           <p id="habitsSummary" class="atelier-list-summary" aria-live="polite"></p><div id="habitList" class="organisation-list"></div>
         </section>
 

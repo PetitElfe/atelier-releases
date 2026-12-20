@@ -620,6 +620,17 @@ class Handler(BaseHTTPRequestHandler):
                 except (ValueError,OverflowError):
                     return self._json({'error':'Période hors calendrier.'},400)
                 return self._json(boards)
+            if p == '/api/trackers/history':
+                if 'id' not in q:
+                    return self._json([dict(row) for row in c.execute(
+                        'SELECT id,title,unit,archived FROM personal_trackers ORDER BY archived,title,id')])
+                try:
+                    tracker_id=int(q['id'][0])
+                    offset=max(0,int(q.get('offset',['0'])[0]))
+                    if offset>2147483647:raise ValueError()
+                except ValueError:return self._json({'error':'Page invalide.'},400)
+                rows=c.execute('SELECT entry_date,value,notes FROM personal_tracker_entries WHERE tracker_id=? ORDER BY entry_date DESC LIMIT 31 OFFSET ?',(tracker_id,offset)).fetchall()
+                return self._json({'entries':[dict(row) for row in rows[:30]],'more':len(rows)>30})
             if p == '/api/trackers':
                 trackers=[dict(row) for row in c.execute('SELECT * FROM personal_trackers WHERE archived=0 ORDER BY id')]
                 for item in trackers:
@@ -639,9 +650,10 @@ class Handler(BaseHTTPRequestHandler):
             if p == '/api/captures':
                 return self._json([dict(row) for row in c.execute('SELECT q.*,l.task_id FROM quick_captures q LEFT JOIN capture_task_links l ON l.capture_id=q.id ORDER BY q.seen,q.created_at DESC,q.id DESC LIMIT 300')])
             if p == '/api/habits':
-                rows=[dict(row) for row in c.execute('SELECT * FROM habits WHERE archived=0 ORDER BY id')]
+                archived = int(q.get('archived') == ['1'])
+                rows = [dict(row) for row in c.execute('SELECT * FROM habits WHERE archived=? ORDER BY id',(archived,))]
                 for row in rows:
-                    row['checked_dates']=[x['checked_date'] for x in c.execute('SELECT checked_date FROM habit_checks WHERE habit_id=? ORDER BY checked_date DESC LIMIT 90',(row['id'],))]
+                    row['checked_dates']=[x['checked_date'] for x in c.execute('SELECT checked_date FROM habit_checks WHERE habit_id=? ORDER BY checked_date DESC',(row['id'],))]
                 return self._json(rows)
             if p == '/api/cycle-periods':
                 return self._json([dict(row) for row in c.execute('SELECT * FROM menstrual_periods ORDER BY start_date DESC,id DESC LIMIT 120')])
@@ -1929,6 +1941,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({'ok':True})
             except (ValueError,TypeError) as ex:return self._json({'error':str(ex)},400)
         with conn() as c:
+            if len(parts)==4 and parts[:2]==['api','habits'] and parts[3]=='restore':
+                restored=c.execute('UPDATE habits SET archived=0,updated_at=? WHERE id=? AND archived=1',(ts,parts[2]))
+                if not restored.rowcount:return self._json({'error':'Habitude déjà restaurée ou introuvable.'},404)
+                c.commit();return self._json({'ok':True})
             if len(parts)==4 and parts[:2]==['api','habits'] and parts[3]=='check':
                 try:
                     hid=int(parts[2]); when=date.fromisoformat(str(body.get('date','')))

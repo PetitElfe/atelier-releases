@@ -23,3 +23,9 @@
 .dayResults button{display:flex;gap:12px;text-align:left;white-space:normal}
 .dayResults small{min-width:100px;color:var(--gold,#f0d7b4)}
 #taskUndo{padding:8px 0}
+#habitNavigation{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-block:1rem}
+#habitList .habit-card-head strong,.studio-todo-list .routineRow span{overflow-wrap:anywhere;white-space:normal}
+#cancelHabitEdit[hidden]{display:none}
+#measureHistory details{margin:.65rem;overflow-wrap:anywhere}
+#measureHistory summary{cursor:pointer}
+#measureHistory p span{display:block;white-space:pre-wrap}

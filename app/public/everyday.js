@@ -18,7 +18,7 @@ function settings(){
   ['Rappels et sons',['Notifications','Liste des rappels'],'son volume alerte cloche'],
   ['Calendrier et connexions',['Google Agenda','Cycle & calendrier'],'agenda téléphone synchronisation partager'],
   ['Saisie et raccourcis',['Capture rapide','Raccourcis pratiques'],'clavier note touche'],
-  ['Données et confidentialité',['Archives','Historique des trackers','Sauvegardes et diagnostic'],'restaurer retrouver copie export diagnostic albums'],
+  ['Données et confidentialité',['Archives','Historique des trackers','Sauvegardes et diagnostic'],'restaurer retrouver copie export diagnostic albums habitudes routines mesures'],
   ['Application et aide',['Mises à jour'],'version redémarrer installer']
  ];
  const ids={'Affichage et couleurs':'display','Date & heure':'date','Notifications':'notifications','Navigation':'navigation','Raccourcis pratiques':'keys','Liste des rappels':'alerts'};
@@ -67,7 +67,72 @@ function settings(){
  const prev=localStorage.getItem(storage);choose(migrations[prev]||prev);
  new MutationObserver(()=>{if(!active.c.isConnected)choose('settings-display');else filter()}).observe(grid,{childList:true});
  window.openSetting=id=>{showView('settings');choose(id)};
+ const history=by('settingsTrackerArchivesCard');
+ if(history){
+   const section=el('details'),list=el('div');
+   section.id='measureHistory';
+   section.append(el('summary','Anciennes mesures et notes'),list);
+   history.append(section);
+   section.ontoggle=async()=>{
+     list.replaceChildren();
+     if(!section.open)return;
+     try{
+       const measures=await api('/api/trackers/history');
+       if(!section.open)return;
+       list.replaceChildren();
+       if(!measures.length)list.textContent='Aucune ancienne mesure.';
+       for(const m of measures){
+         const group=el('details'),body=el('div');
+         group.append(el('summary',m.title+(m.archived?' · archivé':'')),body);
+         let serial=0;
+         async function page(offset){
+           const ticket=++serial;
+           const result=await api('/api/trackers/history?id='+m.id+'&offset='+offset);
+           if(ticket!==serial||!group.open)return;
+           body.replaceChildren();
+           if(!result.entries.length)body.textContent='Aucune valeur enregistrée.';
+           for(const e of result.entries){
+             const row=el('p',lifeDate(e.entry_date)+' · '+Number(e.value).toLocaleString('fr-FR',{maximumSignificantDigits:17})+' '+(m.unit||''));
+             if(e.notes)row.append(el('span',e.notes));
+             body.append(row);
+           }
+           if(offset)body.append(button('Plus récentes',()=>page(offset-30)));
+           if(result.more)body.append(button('Plus anciennes',()=>page(offset+30)));
+         }
+         group.ontoggle=()=>{body.replaceChildren();if(group.open)page(0).catch(e=>body.textContent=e.message)};
+         list.append(group);
+       }
+     }catch(e){list.textContent=e.message}
+   };
+ }
  const archive=by('workspaceArchives');
+ if(archive){
+   const section=el('details'),rows=el('div');
+   section.id='routineArchives';
+   section.append(el('summary','Habitudes et routines'),rows);
+   archive.append(section);
+   let serial=0;
+   async function load(){
+     const ticket=++serial;
+     rows.textContent='Chargement…';
+     try{
+       const list=await api('/api/habits?archived=1');
+       if(ticket!==serial)return;
+       rows.replaceChildren();
+       if(!list.length)rows.textContent='Aucune habitude archivée.';
+       for(const h of list){
+         const row=el('div',null,'workspace-archive-row');
+         row.append(el('span',h.title),button('Restaurer',async()=>{
+           await api('/api/habits/'+h.id+'/restore',{method:'PUT',body:'{}'});
+           await refreshOrganisation();
+         }));
+         rows.append(row);
+       }
+     }catch(e){if(serial===ticket)rows.textContent=e.message}
+   }
+   section.ontoggle=()=>{if(section.open)load()};
+   section.addEventListener('refresh-archives',()=>{if(section.open)load()});
+ }
  if(archive)archive.append(button('Tâches archivées',()=>tasks('archived')),button('Post-it et corbeille',()=>{window.openSetting('settingsDesktopPostitsCard');by('settingsDesktopPostitArchives').open=true}));
 }
 function tasks(which='all'){by('taskFilter').value=which;showView('tasks');renderTasks()}
@@ -105,7 +170,7 @@ async function archives(root){
   for(const t of rows){const line=el('div',null,'dayLine');line.append(el('span',t.title),button('Restaurer',()=>restoreTask(t.id)));root.append(line)}
  }catch(e){if(ticket===requestNumber&&by('taskFilter').value==='archived')root.textContent='Archives indisponibles. '+e.message}
 }
-function habits(root,day){
+function habits(root,day,inTracker=false){
  const routines=state.routines||[];
  if(routines.length)root.querySelector('.home-daily-empty')?.remove();
  for(const h of routines){
@@ -119,8 +184,14 @@ function habits(root,day){
     try{await api('/api/habits/'+h.id+'/check',{method:'PUT',body:JSON.stringify({date:day,done:box.checked})});await refreshOrganisation();await loadLifeTools()}
     catch(e){box.checked=!box.checked;showUiError(e,'Routine')}finally{box.disabled=false}
   };
-  row.append(box,label);root.append(row);
+  if(inTracker){
+    row.className='routineRow';
+    row.classList.toggle('is-done',box.checked);
+    row.append(box,el('span',h.title,'studio-todo-title'));
+  }else row.append(box,label);
+  root.append(row);
  }
+ if(inTracker&&!routines.length)return;
  root.append(button('Gérer les routines',()=>showView('organisation'),'routineLink'));
 }
 const panel=el('dialog');panel.id='everydayDialog';panel.setAttribute('aria-labelledby','dayTitle');document.body.append(panel);
