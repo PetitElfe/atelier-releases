@@ -45,8 +45,8 @@ class Recovery(unittest.TestCase):
         safety.atomic(self.root/'browser-settings.json',browser)
         self.assertFalse(safety.is_fresh(self.root))
         backup=safety.snapshot(self.root,'test',8876)
-        self.assertNotIn('PRIVATE_TEST',json.dumps(backup))
-        self.assertNotIn(b'PRIVATE_TEST',safety.decode(backup['files']['browser-settings.json']))
+        self.assertIn('PRIVATE_TEST',json.dumps(backup))
+        self.assertIn(b'PRIVATE_TEST',safety.decode(backup['files']['browser-settings.json']))
         self.assertEqual('encrypted',backup['browser']['local_storage']['atelier-mental-sealed-v1'])
 
     def test_changed_after_review(self):
@@ -65,10 +65,12 @@ class Recovery(unittest.TestCase):
             with closing(sqlite3.connect(source/'atelier.db')) as c:
                 c.execute('INSERT INTO tasks VALUES (22)')
                 c.commit()
-            backup=safety.snapshot(source,'test',8876)
+            backup=safety.snapshot(source,'test',8876,{'local_storage':{'atelier-mental-drafts-v1':'texte fictif'},'moodboard_drafts':[]})
         token=safety.prepare_restore(self.root,backup,0,8876,True)['token']
         safety.atomic(self.root/'recovery/pending.json',{'token':token})
         safety.apply_pending(self.root,'test',0,8876)
         self.assertEqual(backup['tables'],safety.snapshot(self.root,'test',8876)['tables'])
+        recovered=json.loads((self.root/'browser-recovery.json').read_text(encoding='utf-8'))
+        self.assertEqual('texte fictif',recovered['browser']['local_storage']['atelier-mental-drafts-v1'])
 
 if __name__=='__main__':unittest.main()

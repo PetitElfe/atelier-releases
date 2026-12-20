@@ -127,12 +127,18 @@ async function api(path,method='GET',body){
   assert.equal(await page.locator('.tracker-legacy-section').isVisible(),false,'Old measures are retained, with the retired panel hidden');
   const tracker=await api('/api/trackers','POST',{title:'Lecture',unit:'pages'});await api('/api/trackers/'+tracker.id+'/entries','PUT',{value:42,entry_date:date});
   await page.evaluate(()=>showView('admin'));
-  await page.locator('#adminCreateForm [name=title]').fill('Dossier CAF');
-  await page.locator('#adminCreateForm button[type=submit]').click();
-  await page.locator('#adminList .life-card').first().waitFor();
-  await page.locator('#adminList select.life-status').first().selectOption('waiting');
+  await page.getByRole('button',{name:'Nouvelle démarche',exact:true}).click();
+  await page.locator('.admin-editor [name=title]').fill('Dossier CAF');
+  await page.locator('.admin-editor button[type=submit]').click();
+  const dossier=page.locator('#adminList .life-card').filter({hasText:'Dossier CAF'}).first();
+  await dossier.locator('.admin-dossier-states [aria-label^="En cours"]').click();
+  const expandFiles=async()=>{
+    if(!await dossier.locator('.admin-case[open]').count())await dossier.locator('.admin-case-summary').click();
+    if(!await dossier.locator('.admin-dossier-more[open]').count())await dossier.locator('.admin-dossier-more summary').click();
+  };
   await page.waitForFunction(async()=>(await (await fetch('/api/admin')).json()).some(x=>x.title==='Dossier CAF'&&x.status==='waiting'));
   const admin=(await api('/api/admin')).find(x=>x.title==='Dossier CAF');
+  await expandFiles();
   await page.locator('#adminList .life-card[data-admin-id="'+admin.id+'"] .life-admin-event-select')
     .selectOption(String(event.id));
   await page.waitForFunction(async({id,eid})=>
@@ -180,7 +186,8 @@ async function api(path,method='GET',body){
   assert.equal(wrongOwner.status,404,'Attachments cannot be fetched by another dossier');
   await page.reload({waitUntil:'domcontentloaded'});
   await page.evaluate(()=>showView('admin'));
-  await page.locator('#adminList .life-card[data-admin-id="'+admin.id+'"] a').first().waitFor();
+  await dossier.locator('.admin-case').waitFor();await expandFiles();
+  await dossier.locator('a').first().waitFor();
   assert.equal((await api('/api/admin')).find(x=>x.id===admin.id).event_id,event.id);
   await page.evaluate(()=>showView('home'));
   await page.locator('#journalNextPage').click();
@@ -190,7 +197,8 @@ async function api(path,method='GET',body){
   // La démarche n'est jamais effacée par un archivage ; elle reste
   // récupérable avec ses pièces jointes et son lien calendrier.
   await page.evaluate(()=>showView('admin'));
-  await page.locator('#adminList .life-card[data-admin-id="'+admin.id+'"] .life-admin-archive-action').click();
+  await dossier.getByRole('button',{name:'Options de Dossier CAF'}).click();
+  await page.getByText('Archiver',{exact:true}).filter({visible:true}).first().click();
   await page.locator('#atelierDialogConfirm').click();
   await page.waitForFunction(async identity=>{
     const active=await (await fetch('/api/admin')).json();
@@ -201,6 +209,7 @@ async function api(path,method='GET',body){
   assert.equal(archived.find(x=>x.id===admin.id).event_id,event.id);
   assert.equal((await fetch(base+'/api/admin/'+admin.id+'/attachments/'+att.id)).status,200,
     'Archived files remain available and unchanged');
+  await page.evaluate(()=>openSetting('workspaceArchives'));
   await page.locator('#adminArchivesToggle').click();
   await page.locator('#adminArchivedList .life-card[data-admin-id="'+admin.id+'"] button')
     .filter({hasText:'Restaurer'}).click();
@@ -217,12 +226,18 @@ async function api(path,method='GET',body){
     method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({archived:'oui'})
   });
   assert.equal(invalidArchive.status,400);
-  const editCard=page.locator('#adminList .life-card[data-admin-id="'+admin.id+'"]');
-  await editCard.locator('.life-admin-edit-details summary').click();
-  await editCard.locator('.life-admin-edit-form [name=title]').fill('Dossier CAF modifié');
-  await editCard.locator('.life-admin-edit-form [name=category]').fill('Famille');
-  await editCard.locator('.life-admin-edit-form [name=due_date]').fill('2026-11-01');
-  await editCard.locator('.life-admin-edit-form button[type=submit]').click();
+  await page.evaluate(()=>showView('admin'));
+  await dossier.getByRole('button',{name:'Options de Dossier CAF'}).click();
+  await page.getByText('Modifier la démarche et ses dates',{exact:true}).click();
+  const edit=page.locator('.admin-editor');
+  await edit.locator('[name=title]').fill('Dossier CAF modifié');
+  await edit.getByRole('button',{name:'Créer un classeur'}).click();
+  await edit.locator('.admin-inline-classer input').fill('Famille');
+  await edit.locator('.admin-inline-classer button').first().click();
+  await page.waitForFunction(()=>document.querySelector('.admin-editor [name=category]')?.value==='Famille');
+  await edit.locator('[name=timing_mode]').selectOption('date');
+  await edit.locator('[name=due_date]').fill('2026-11-01');
+  await edit.locator('button[type=submit]').click();
   await page.waitForFunction(async identity=>{
     const found=(await (await fetch('/api/admin')).json()).find(x=>x.id===identity);
     return found?.title==='Dossier CAF modifié'&&found.category==='Famille'&&

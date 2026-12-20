@@ -166,7 +166,7 @@ function showPanel(light=false){
      add(state.recipes,'Recette',r=>openRecipePage(r));
      add(state.objectiveNodes,'Bibliothèque',o=>{showView('library');openLibraryForNode(o.id)});
      add(state.routines,'Routine',()=>showView('organisation'));
-     add(lifeAdmin,'Démarche',d=>{showView('admin');const input=document.querySelector('#adminView input[placeholder*="Rechercher"]');if(input){input.value=d.title;input.dispatchEvent(new Event('input',{bubbles:true}))}});
+     add(lifeAdmin,'Démarche',d=>{showView('admin');const input=by('adminSearch'),filter=by('adminStatusFilter');if(filter)filter.value='all';if(input){input.value=d.title;input.dispatchEvent(new Event('input',{bubbles:true}));}});
      if(!results.childElementCount)results.textContent='Aucun résultat dans les titres chargés.';
    };
    q.oninput();requestAnimationFrame(()=>q.focus());

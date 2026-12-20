@@ -611,11 +611,11 @@
             </div>
           </section>
           <section class="settings-card" id="settingsSafetyCard">
-            <p class="muted">La copie contient des données personnelles. Les documents liés hors du dossier de données et les brouillons mentaux non chiffrés restent sur cet appareil.</p>
+            <p class="muted">Les documents liés hors du dossier de données doivent être sauvegardés séparément.</p>
             <div class="settings-card-title"><span class="settings-card-icon" aria-hidden="true">↺</span><div><h3>Sauvegardes et diagnostic</h3><p>Conserver une copie complète et récupérer ses données.</p></div></div>
             <p>Une copie automatique est créée au démarrage. La première copie complète est conservée ; les copies récentes et une copie par jour sur 30 jours sont gardées.</p>
             <div class="safety-actions"><button id="safetyExport" type="button">Exporter toutes mes données</button><button id="safetySnapshot" type="button">Sauvegarder maintenant</button><button id="safetyChoose" type="button">Vérifier une sauvegarde à restaurer</button><input hidden type="file" accept="application/json,.json" id="safetyFile"></div>
-            <p>Le fichier exporté contient aussi tes documents et carnets privés. Garde-le dans un emplacement personnel, sur un autre support si possible.</p>
+            <p>La copie contient tes données et brouillons privés, parfois en clair. Garde-la dans un emplacement personnel protégé, sur un autre support si possible. Les fichiers simplement liés hors du dossier de données doivent aussi être sauvegardés séparément.</p>
             <label><input type="checkbox" id="safetyNewProfile"> Cette installation est nouvelle et vide : autoriser la récupération d’une ancienne copie de la même édition.</label><div id="safetyRestorePreview" hidden></div><p id="safetyMessage" role="status" aria-live="polite"></p>
             <button type="button" id="safetyRefresh">Actualiser le diagnostic</button><button type="button" id="safetyExportDiagnostics">Exporter le diagnostic sans mes contenus</button><button type="button" id="safetyRestart">Redémarrer l’application</button><pre id="safetyDiagnostics" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
           </section>

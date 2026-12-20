@@ -834,7 +834,6 @@ class Handler(BaseHTTPRequestHandler):
                 browser=body.get('browser',{})
                 if not isinstance(browser,dict) or len(json.dumps(browser).encode())>50000000:raise ValueError('Réglages limités à 50 Mo.')
                 if p == '/api/safety/browser':
-                    browser.get('local_storage',{}).pop('atelier-mental-drafts-v1',None)
                     utility_safety.atomic(DATA/'browser-settings.json',browser)
                     return self._json({'ok':True})
                 if p == '/api/safety/browser-recovered':

@@ -29,7 +29,7 @@
     },
     {
       "path": "app_part2.py",
-      "sha256": "2cbd47eedddd425abb98c8bbbc0c2d0c598543e264858e14d039a7796660fb99"
+      "sha256": "6232c8d32786afd048805efbc0a6dbe19af806631ace1d41bc5ecb723c741a35"
     },
     {
       "path": "app_part3.py",
@@ -161,7 +161,7 @@
     },
     {
       "path": "public/index.html",
-      "sha256": "ad025376642f97245f28dd261863cbc03a1c116f26cacd2c64bafdfebd10dd58"
+      "sha256": "e722704aa56a8d6b3383ff6c099807602507fe36a264a62c9c80f1e8689b7f1a"
     },
     {
       "path": "public/interface_reference.css",
@@ -325,7 +325,7 @@
     },
     {
       "path": "public/utility_safety.js",
-      "sha256": "b3141a8c90d367de86d3efbd48d40c82f00a4df34bbad304a439c2146a9df2ee"
+      "sha256": "48b85747112907bd8d9467804b7118ef34b5d437a139edb6990155094a3b5a89"
     },
     {
       "path": "public/visual_polish_oct28.css",
@@ -373,7 +373,7 @@
     },
     {
       "path": "utility_safety.py",
-      "sha256": "91645b86f56cdb2890b272297a490c1c6ee169750a36b02237e116fa7ad3482b"
+      "sha256": "4ed13820b29938f83304a0f5daf605a5f7fc6d761fcb684ff5f4dee1dd9b3d7a"
     },
     {
       "path": "utility_sync.py",
@@ -445,7 +445,7 @@
     },
     {
       "path": "public/admin_workspace.js",
-      "sha256": "b282fc1af1cd033125d4a4c2e1767afcd04880d0adfbfea65ff094a6b723839b"
+      "sha256": "a659441a539a363f3fa3ecd254e1bb773f3eb858543b1ad6b4f689f6e2c688a8"
     },
     {
       "path": "public/admin_workspace.css",
@@ -533,7 +533,7 @@
     },
     {
       "path": "public/everyday.js",
-      "sha256": "4a79320f2847aafc5684ebd66d53971ebeb0e6be8e29e89cf16d5671814ceb61"
+      "sha256": "f910d92ab5d39d7cfd639332862527827f7347c0cb704d63423907df5f23686e"
     },
     {
       "path": "public/everyday.css",

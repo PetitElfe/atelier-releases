@@ -94,10 +94,8 @@ def snapshot(data, version, port, browser=None):
             prefs=root/'browser-settings.json'
             browser=json.loads(prefs.read_text(encoding='utf-8')) if prefs.exists() else {}
         browser=json.loads(json.dumps(browser))
-        # Never duplicate the legacy private plaintext in new exports.
-        prefs=browser.get('local_storage',{})
-        for k in list(prefs):
-            if k=='atelier-mental-drafts-v1' or k.startswith('atelier-mental-ancienne-copie'):prefs.pop(k)
+        # A complete backup also retains unsent drafts. They may contain
+        # personal text, so the interface must tell users to protect exports.
         files['browser-settings.json']=encode(json.dumps(browser,ensure_ascii=False).encode())
         result={'format':'atelier-complete-backup-v1','created_at':datetime.now(timezone.utc).isoformat(),
                 'app_version':version,'schema':schema,'installation_id':identity(root),'edition_port':port,
