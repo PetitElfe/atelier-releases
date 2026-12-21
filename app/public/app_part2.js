@@ -3271,10 +3271,10 @@ function renderLibraryPageEditor(notebook,page){
     if(!await flushLibraryAutosave(page))return;
     await createLibraryPage(notebook);
   };
-  $('#libraryWritingClose').onclick=()=>{libraryLeaveExpanded();renderLibraryNotebookContent(objectiveNodeById(librarySelectedDomainId))};
+  $('#libraryWritingClose').onclick=async()=>{if(await flushLibraryAutosave(page)===false)return;libraryLeaveExpanded();renderLibraryNotebookContent(objectiveNodeById(librarySelectedDomainId))};
   $('#libraryPageExpand').onclick=libraryToggleExpanded;
   $('#libraryPageDoneToggle').onclick=async()=>{
-    await flushLibraryAutosave(page);
+    if(await flushLibraryAutosave(page)===false)return;
     const next=!page.done;
     const result=await runUiAction('Impossible de modifier la page',()=>api(`/api/objective-library-entries/${page.id}`,{method:'PUT',body:JSON.stringify({done:next})}));
     if(!result.ok)return;
@@ -3283,7 +3283,7 @@ function renderLibraryPageEditor(notebook,page){
     const listButton=[...document.querySelectorAll('.library-page-list-item')].find(x=>Number(x.dataset.pageId)===Number(page.id));
     if(listButton){listButton.classList.toggle('is-done',next);const mark=listButton.querySelector('span');if(mark)mark.textContent=next?'✓':'•'}
   };
-  $('#libraryPageDelete').onclick=async()=>{await flushLibraryAutosave(page);deleteLibraryPage(notebook,page)};
+  $('#libraryPageDelete').onclick=async()=>{if(await flushLibraryAutosave(page)===false)return;deleteLibraryPage(notebook,page)};
 }
 
 
@@ -3565,7 +3565,7 @@ function goLibraryReaderPage(notebook,index){
   renderLibraryNotebookContent(objectiveNodeById(librarySelectedDomainId));
 }
 async function createLibraryPage(notebook){
-  await flushLibraryAutosave();
+  if(await flushLibraryAutosave()===false)return;
   const result=await runUiAction('Impossible de créer la page',()=>api('/api/objective-library-entries',{method:'POST',body:JSON.stringify({section_id:notebook.id,title:'Nouvelle page',notes:LIBRARY_RICH_PREFIX,url:'',done:false})}));
   if(!result.ok)return;
   const entry={id:Number(result.value.id),section_id:Number(notebook.id),title:'Nouvelle page',url:'',notes:LIBRARY_RICH_PREFIX,done:0,order_index:(notebook.entries||[]).length+1};
