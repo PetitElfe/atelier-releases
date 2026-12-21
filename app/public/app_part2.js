@@ -3419,10 +3419,10 @@ function persistLibraryBeforeNavigation(){
   libraryPageDirty=true;
   saveLibraryPageData(page,data,{silent:true});
 }
-function libraryOpenWriteLink(a,page){
+async function libraryOpenWriteLink(a,page){
   if(!a)return;
-  persistLibraryBeforeNavigation();
   if(a.dataset.libraryLinkKind==='page'){
+    if(await flushLibraryAutosave(page)===false)return;
     const target=libraryPageById(a.dataset.pageId);
     if(target){
       const notebook=libraryPageNotebook(target.id);
@@ -3434,6 +3434,7 @@ function libraryOpenWriteLink(a,page){
       }
     }
   }else{
+    persistLibraryBeforeNavigation();
     const url=safeLibraryUrl(a.getAttribute('href'));
     if(url)window.open(url,'_blank','noopener');
   }
